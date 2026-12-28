@@ -12,6 +12,7 @@ namespace KMBKLicenseEngine\Admin;
 use KMBKLicenseEngine\Database\ActivationRepository;
 use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
+use KMBKLicenseEngine\Database\TelemetryRepository;
 use KMBKLicenseEngine\Emails\LicenseMailer;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,18 +24,22 @@ class AdminMenu {
 	private DashboardPage $dashboard;
 	private ProductsPage $products_page;
 	private LicensesPage $licenses_page;
+	private TelemetryPage $telemetry_page;
 	private SettingsPage $settings_page;
 
 	public function __construct(
 		ProductRepository $products,
 		LicenseRepository $licenses,
 		ActivationRepository $activations,
-		LicenseMailer $mailer
+		LicenseMailer $mailer,
+		?TelemetryRepository $telemetry = null
 	) {
-		$this->dashboard     = new DashboardPage( $products, $licenses, $activations );
-		$this->products_page = new ProductsPage( $products );
-		$this->licenses_page = new LicensesPage( $products, $licenses, $activations, $mailer );
-		$this->settings_page = new SettingsPage();
+		$telemetry            = $telemetry ?? new TelemetryRepository();
+		$this->dashboard      = new DashboardPage( $products, $licenses, $activations );
+		$this->products_page  = new ProductsPage( $products );
+		$this->licenses_page  = new LicensesPage( $products, $licenses, $activations, $mailer );
+		$this->telemetry_page = new TelemetryPage( $products, $telemetry );
+		$this->settings_page  = new SettingsPage();
 	}
 
 	public function register_hooks(): void {
@@ -67,6 +72,7 @@ class AdminMenu {
 		add_submenu_page( 'kmbk-license-engine', __( 'Dashboard', 'kmbk-license-engine' ), __( 'Dashboard', 'kmbk-license-engine' ), 'manage_options', 'kmbk-license-engine', array( $this->dashboard, 'render' ) );
 		add_submenu_page( 'kmbk-license-engine', __( 'Products', 'kmbk-license-engine' ), __( 'Products', 'kmbk-license-engine' ), 'manage_options', 'kmbk-license-engine-products', array( $this->products_page, 'render' ) );
 		add_submenu_page( 'kmbk-license-engine', __( 'License Keys', 'kmbk-license-engine' ), __( 'Licenses', 'kmbk-license-engine' ), 'manage_options', 'kmbk-license-engine-licenses', array( $this->licenses_page, 'render' ) );
+		add_submenu_page( 'kmbk-license-engine', __( 'Telemetry', 'kmbk-license-engine' ), __( 'Telemetry', 'kmbk-license-engine' ), 'manage_options', 'kmbk-license-engine-telemetry', array( $this->telemetry_page, 'render' ) );
 
 		/**
 		 * Allow KMBK License Engine Pro and extensions to register additional submenus (e.g., API Logs).
@@ -83,9 +89,10 @@ class AdminMenu {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$current = sanitize_key( (string) wp_unslash( $_GET['page'] ?? 'kmbk-license-engine' ) );
 		$nav     = array(
-			'kmbk-license-engine'          => __( 'Dashboard', 'kmbk-license-engine' ),
-			'kmbk-license-engine-products' => __( 'Products', 'kmbk-license-engine' ),
-			'kmbk-license-engine-licenses' => __( 'Licenses', 'kmbk-license-engine' ),
+			'kmbk-license-engine'           => __( 'Dashboard', 'kmbk-license-engine' ),
+			'kmbk-license-engine-products'  => __( 'Products', 'kmbk-license-engine' ),
+			'kmbk-license-engine-licenses'  => __( 'Licenses', 'kmbk-license-engine' ),
+			'kmbk-license-engine-telemetry' => __( 'Telemetry', 'kmbk-license-engine' ),
 		);
 
 		/**

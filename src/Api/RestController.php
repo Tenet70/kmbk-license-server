@@ -21,6 +21,7 @@ namespace KMBKLicenseEngine\Api;
 use KMBKLicenseEngine\Database\ActivationRepository;
 use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
+use KMBKLicenseEngine\Database\TelemetryRepository;
 use KMBKLicenseEngine\Plugin;
 use KMBKLicenseEngine\Security\DomainHelper;
 
@@ -33,15 +34,18 @@ class RestController {
 	private ProductRepository $products;
 	private LicenseRepository $licenses;
 	private ActivationRepository $activations;
+	private TelemetryRepository $telemetry;
 
 	public function __construct(
 		ProductRepository $products,
 		LicenseRepository $licenses,
-		ActivationRepository $activations
+		ActivationRepository $activations,
+		?TelemetryRepository $telemetry = null
 	) {
 		$this->products    = $products;
 		$this->licenses    = $licenses;
 		$this->activations = $activations;
+		$this->telemetry   = $telemetry ?? new TelemetryRepository();
 	}
 
 	public function register_hooks(): void {
@@ -95,6 +99,16 @@ class RestController {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'submit_feedback' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
+		register_rest_route(
+			'kmbk-license/v1',
+			'/telemetry',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'submit_telemetry' ),
 				'permission_callback' => '__return_true',
 			)
 		);
@@ -423,6 +437,100 @@ class RestController {
 				'id'      => $id,
 			),
 			201
+		);
+	}
+
+	/**
+	 * POST /wp-json/kmbk-license/v1/telemetry
+	 * Privacy-first, public opt-in plugin telemetry endpoint (no license key or PII).
+	 */
+	public function submit_telemetry( \WP_REST_Request $request ) {
+		// Explicitly strip/ignore any PII fields if a client sends them.
+		$raw_slug       = (string) $request->get_param( 'product_slug' );
+		$product_slug   = substr( sanitize_title( $raw_slug ), 0, 100 );
+		$existing_prod  = '' !== $product_slug ? $this->products->find_by_slug( $product_slug ) : null;
+		$valid_slug_fmt = (bool) preg_match( '/^[a-z0-9][a-z0-9_-]{0,99}$/', $product_slug );
+
+		if ( '' === $product_slug || ( ! $existing_prod && ! $valid_slug_fmt ) ) {
+			return $this->error( 'invalid_product_slug', __( 'A valid product_slug is required.', 'kmbk-license-engine' ), 400 );
+		}
+
+		$site_hash = trim( (string) $request->get_param( 'site_hash' ) );
+		if ( ! preg_match( '/^[a-f0-9]{64}$/i', $site_hash ) ) {
+			return $this->error( 'invalid_site_hash', __( 'site_hash must be a valid 64-character SHA-256 hex digest.', 'kmbk-license-engine' ), 400 );
+		}
+		$site_hash = strtolower( $site_hash );
+
+		$plugin_version = substr( sanitize_text_field( (string) $request->get_param( 'plugin_version' ) ), 0, 32 );
+		$wp_version     = substr( sanitize_text_field( (string) $request->get_param( 'wp_version' ) ), 0, 32 );
+		$php_version    = substr( sanitize_text_field( (string) $request->get_param( 'php_version' ) ), 0, 32 );
+
+		if ( '' === $plugin_version || '' === $wp_version || '' === $php_version ) {
+			return $this->error( 'missing_versions', __( 'plugin_version, wp_version, and php_version are required.', 'kmbk-license-engine' ), 400 );
+		}
+
+		$multisite = rest_sanitize_boolean( $request->get_param( 'multisite' ) );
+		$locale    = substr( sanitize_text_field( (string) $request->get_param( 'locale' ) ), 0, 20 );
+
+		// 12-hour deduplication: return 200 OK without writing to DB.
+		if ( $this->telemetry->was_recently_seen( $product_slug, $site_hash, 12 ) ) {
+			return $this->respond(
+				array(
+					'success'      => true,
+					'deduplicated' => true,
+				),
+				200
+			);
+		}
+
+		$custom_data = null;
+		/**
+		 * Filter whether custom_data payloads are accepted for telemetry pings.
+		 *
+		 * @param bool             $allow        Default false (Pro enables this).
+		 * @param string           $product_slug Sanitized product slug.
+		 * @param \WP_REST_Request $request      Incoming REST request.
+		 */
+		$allow_custom = (bool) apply_filters( 'kmbk_telemetry_allow_custom_data', false, $product_slug, $request );
+		if ( $allow_custom ) {
+			$raw_custom = $request->get_param( 'custom_data' );
+			if ( is_array( $raw_custom ) || is_object( $raw_custom ) ) {
+				$encoded = wp_json_encode( $raw_custom );
+				if ( is_string( $encoded ) && strlen( $encoded ) <= 65536 ) {
+					$custom_data = $encoded;
+				}
+			} elseif ( is_string( $raw_custom ) && '' !== trim( $raw_custom ) && strlen( $raw_custom ) <= 65536 ) {
+				$decoded = json_decode( $raw_custom, true );
+				if ( JSON_ERROR_NONE === json_last_error() && is_array( $decoded ) ) {
+					$encoded = wp_json_encode( $decoded );
+					if ( is_string( $encoded ) ) {
+						$custom_data = $encoded;
+					}
+				}
+			}
+		}
+
+		$saved = $this->telemetry->upsert(
+			$product_slug,
+			$site_hash,
+			$plugin_version,
+			$wp_version,
+			$php_version,
+			(bool) $multisite,
+			$locale,
+			$custom_data
+		);
+
+		if ( ! $saved ) {
+			return $this->error( 'telemetry_save_failed', __( 'Failed to record telemetry.', 'kmbk-license-engine' ), 500 );
+		}
+
+		return $this->respond(
+			array(
+				'success'      => true,
+				'deduplicated' => false,
+			),
+			200
 		);
 	}
 

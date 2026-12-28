@@ -19,6 +19,7 @@ if ( empty( $kmbk_license_engine_settings['delete_data_on_uninstall'] ) ) {
 global $wpdb;
 
 $kmbk_license_engine_tables = array(
+	$wpdb->prefix . 'kmbk_telemetry',
 	$wpdb->prefix . 'kmbkle_telemetry',
 	$wpdb->prefix . 'kmbkle_releases',
 	$wpdb->prefix . 'kmbkle_logs',

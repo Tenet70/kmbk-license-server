@@ -17,6 +17,7 @@ use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
 use KMBKLicenseEngine\Database\ReleaseRepository;
 use KMBKLicenseEngine\Database\Schema;
+use KMBKLicenseEngine\Database\TelemetryRepository;
 use KMBKLicenseEngine\Emails\LicenseMailer;
 use KMBKLicenseEngine\Security\CryptoSigner;
 use KMBKLicenseEngine\Security\DomainHelper;
@@ -34,6 +35,7 @@ final class Plugin {
 	public LicenseRepository $licenses;
 	public ActivationRepository $activations;
 	public ReleaseRepository $releases_repo;
+	public TelemetryRepository $telemetry;
 	public LicenseMailer $mailer;
 
 	public static function instance(): self {
@@ -61,6 +63,7 @@ final class Plugin {
 		$this->licenses      = new LicenseRepository();
 		$this->activations   = new ActivationRepository();
 		$this->releases_repo = new ReleaseRepository();
+		$this->telemetry     = new TelemetryRepository();
 		$this->mailer        = new LicenseMailer( $this->products );
 
 		// Daily maintenance: expire overdue licenses, send expiry reminders, & prune old API logs.
@@ -71,8 +74,8 @@ final class Plugin {
 			wp_schedule_event( time(), 'daily', 'kmbkle_prune_api_logs' );
 		}
 
-		// Core REST API endpoints (/activate, /deactivate, /verify, /trial, /feedback).
-		( new RestController( $this->products, $this->licenses, $this->activations ) )->register_hooks();
+		// Core REST API endpoints (/activate, /deactivate, /verify, /trial, /feedback, /telemetry).
+		( new RestController( $this->products, $this->licenses, $this->activations, $this->telemetry ) )->register_hooks();
 
 		// WP-CLI commands.
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
@@ -81,7 +84,7 @@ final class Plugin {
 
 		// Admin UI.
 		if ( is_admin() ) {
-			( new AdminMenu( $this->products, $this->licenses, $this->activations, $this->mailer ) )->register_hooks();
+			( new AdminMenu( $this->products, $this->licenses, $this->activations, $this->mailer, $this->telemetry ) )->register_hooks();
 		}
 
 		do_action( 'kmbk_license_engine_loaded', $this );

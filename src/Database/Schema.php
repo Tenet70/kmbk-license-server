@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Database Schema (6 custom tables via dbDelta).
+ * KMBK License Engine Database Schema (7 custom tables via dbDelta).
  *
  * @package KMBKLicenseEngine\Database
  */
@@ -27,6 +27,7 @@ final class Schema {
 		$logs        = $wpdb->prefix . 'kmbkle_logs';
 		$releases    = $wpdb->prefix . 'kmbkle_releases';
 		$telemetry   = $wpdb->prefix . 'kmbkle_telemetry';
+		$bstats      = $wpdb->prefix . 'kmbk_telemetry';
 
 		$sql_products = "CREATE TABLE {$products} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -179,11 +180,29 @@ final class Schema {
 			KEY created_at (created_at)
 		) {$charset};";
 
+		$sql_bstats = "CREATE TABLE {$bstats} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			product_slug varchar(100) NOT NULL,
+			site_hash char(64) NOT NULL,
+			plugin_version varchar(32) NOT NULL,
+			wp_version varchar(32) NOT NULL,
+			php_version varchar(32) NOT NULL,
+			multisite tinyint(1) NOT NULL DEFAULT 0,
+			locale varchar(20) NOT NULL DEFAULT '',
+			custom_data longtext NULL,
+			first_seen_at datetime NOT NULL,
+			last_seen_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY product_site (product_slug, site_hash),
+			KEY idx_product_last_seen (product_slug, last_seen_at)
+		) {$charset};";
+
 		dbDelta( $sql_products );
 		dbDelta( $sql_licenses );
 		dbDelta( $sql_activations );
 		dbDelta( $sql_logs );
 		dbDelta( $sql_releases );
 		dbDelta( $sql_telemetry );
+		dbDelta( $sql_bstats );
 	}
 }
