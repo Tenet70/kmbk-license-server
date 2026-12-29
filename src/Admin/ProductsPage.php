@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace KMBKLicenseEngine\Admin;
 
 use KMBKLicenseEngine\Database\ProductRepository;
+use KMBKLicenseEngine\Sdk\SdkGenerator;
 use KMBKLicenseEngine\Security\CryptoSigner;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -57,6 +58,35 @@ class ProductsPage {
 					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Streaming raw PHP SDK file download to authenticated administrator.
 					echo $contents;
 					exit;
+				}
+			}
+		}
+
+		// Per-product namespaced SDK .zip generator.
+		if ( ! empty( $_POST['kmbkle_sdk_gen_nonce'] ) ) {
+			$pid = absint( $_POST['sdk_product_id'] ?? 0 );
+			if ( $pid > 0 && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kmbkle_sdk_gen_nonce'] ) ), 'kmbkle_generate_sdk_' . $pid ) ) {
+				$product = $this->products->find( $pid );
+				if ( $product ) {
+					$inc_license   = ! empty( $_POST['sdk_include_license'] );
+					$inc_telemetry = ! empty( $_POST['sdk_include_telemetry'] );
+					$archive       = SdkGenerator::build_zip( $product, $inc_license, $inc_telemetry );
+					if ( is_wp_error( $archive ) ) {
+						set_transient( 'kmbkle_sdk_err_' . get_current_user_id(), $archive->get_error_message(), 60 );
+						wp_safe_redirect(
+							add_query_arg(
+								array(
+									'page'       => 'kmbk-license-engine-products',
+									'action'     => 'edit',
+									'product_id' => $pid,
+									'kmbkle_msg' => 'sdk_error',
+								),
+								admin_url( 'admin.php' )
+							) . '#kmbkle-sdk-generator'
+						);
+						exit;
+					}
+					SdkGenerator::stream_and_cleanup( $archive );
 				}
 			}
 		}
@@ -254,6 +284,7 @@ class ProductsPage {
 								</td>
 								<td>
 									<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&action=edit&product_id=' . $p->id ) ); ?>"><?php echo $has_rel ? esc_html__( 'Edit / Release', 'kmbk-license-engine' ) : esc_html__( 'Edit', 'kmbk-license-engine' ); ?></a> |
+									<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&action=edit&product_id=' . $p->id ) . '#kmbkle-sdk-generator' ); ?>"><?php esc_html_e( 'Generate SDK', 'kmbk-license-engine' ); ?></a> |
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=kmbk-license-engine-products&action=delete&product_id=' . $p->id ), 'kmbkle_delete_product_' . $p->id ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Delete this product?', 'kmbk-license-engine' ) ); ?>');" style="color:#b91c1c;"><?php esc_html_e( 'Delete', 'kmbk-license-engine' ); ?></a>
 								</td>
 							</tr>
@@ -356,25 +387,85 @@ class ProductsPage {
 			</form>
 
 			<?php if ( $p ) : ?>
-				<div class="kmbkle-panel" style="margin-top:20px;">
+				<?php
+				$sdk_namespace    = SdkGenerator::derive_namespace( (string) $p->slug );
+				$sdk_folder       = 'kmbk-sdk-' . sanitize_title( (string) $p->slug );
+				$fallback_ver     = ! empty( $p->latest_version ) ? (string) $p->latest_version : '1.0.0';
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only flash notice.
+				$sdk_msg          = sanitize_key( (string) wp_unslash( $_GET['kmbkle_msg'] ?? '' ) );
+				$sdk_err          = 'sdk_error' === $sdk_msg ? (string) get_transient( 'kmbkle_sdk_err_' . get_current_user_id() ) : '';
+				if ( '' !== $sdk_err ) {
+					delete_transient( 'kmbkle_sdk_err_' . get_current_user_id() );
+				}
+				?>
+				<div id="kmbkle-sdk-generator" class="kmbkle-panel" style="margin-top:20px;">
 					<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-						<h2 style="margin:0;"><?php esc_html_e( 'Drop-In Client SDK Snippet (Paste into Your Plugin or Theme)', 'kmbk-license-engine' ); ?></h2>
+						<div>
+							<h2 style="margin:0;"><?php esc_html_e( 'Unified Per-Product SDK (.zip) Generator', 'kmbk-license-engine' ); ?></h2>
+							<p class="description" style="margin:4px 0 0;">
+								<?php esc_html_e( 'Generates a pre-configured, uniquely namespaced SDK archive with automatic plugin version detection — zero class collisions across plugins.', 'kmbk-license-engine' ); ?>
+							</p>
+						</div>
 						<div style="display:flex;gap:8px;flex-wrap:wrap;">
 							<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'page' => 'kmbk-license-engine-products', 'kmbkle_download_sdk' => 'wp' ), admin_url( 'admin.php' ) ), 'kmbkle_download_sdk' ) ); ?>" class="button button-secondary">
-								<?php esc_html_e( 'Download WP SDK (KMBKLicenseEngineClient.php)', 'kmbk-license-engine' ); ?>
+								<?php esc_html_e( 'Raw WP SDK (.php)', 'kmbk-license-engine' ); ?>
 							</a>
 							<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'page' => 'kmbk-license-engine-products', 'kmbkle_download_sdk' => 'standalone' ), admin_url( 'admin.php' ) ), 'kmbkle_download_sdk' ) ); ?>" class="button button-secondary">
-								<?php esc_html_e( 'Download Standalone PHP SDK', 'kmbk-license-engine' ); ?>
+								<?php esc_html_e( 'Standalone PHP SDK', 'kmbk-license-engine' ); ?>
 							</a>
 						</div>
 					</div>
-					<?php
-					$type_line   = 'theme' === $p->product_type
-						? "\t'type'        => 'theme',\n\t'theme_slug'  => '" . $p->slug . "',\n"
-						: "\t'type'        => 'plugin',\n\t'plugin_file' => __FILE__,\n";
-					$pubkey_line = '' !== $pub_key ? "\t'public_key'  => '" . $pub_key . "',\n" : '';
-					?>
-					<pre class="kmbkle-code-block"><?php echo esc_html( "require_once __DIR__ . '/KMBKLicenseEngineClient.php';\n\n\$license = new KMBKLicenseEngineClient( array(\n\t'server_url'  => '" . esc_url_raw( home_url( '/' ) ) . "',\n\t'product'     => '" . $p->slug . "',\n" . $type_line . "\t'version'     => '1.0.0',\n" . $pubkey_line . ") );\n\n// Gate Pro features anywhere:\nif ( \$license->is_pro() ) {\n\t// Load Pro modules\n}" ); ?></pre>
+
+					<?php if ( '' !== $sdk_err ) : ?>
+						<div class="notice notice-error inline" style="margin:10px 0;"><p><?php echo esc_html( $sdk_err ); ?></p></div>
+					<?php endif; ?>
+
+					<form method="post" onsubmit="if (!this.sdk_include_license.checked && !this.sdk_include_telemetry.checked) { alert('<?php echo esc_js( __( 'Please select at least one SDK module.', 'kmbk-license-engine' ) ); ?>'); return false; }">
+						<?php wp_nonce_field( 'kmbkle_generate_sdk_' . $p->id, 'kmbkle_sdk_gen_nonce' ); ?>
+						<input type="hidden" name="sdk_product_id" value="<?php echo esc_attr( (string) $p->id ); ?>" />
+
+						<table class="form-table" style="margin-top:0;">
+							<tr>
+								<th><?php esc_html_e( 'Auto-Configured Metadata', 'kmbk-license-engine' ); ?></th>
+								<td>
+									<p style="margin:0 0 4px;">
+										<strong><?php esc_html_e( 'Namespace:', 'kmbk-license-engine' ); ?></strong> <code><?php echo esc_html( $sdk_namespace ); ?></code>
+										&middot; <strong><?php esc_html_e( 'Product:', 'kmbk-license-engine' ); ?></strong> <code><?php echo esc_html( $p->slug ); ?></code>
+										&middot; <strong><?php esc_html_e( 'Version:', 'kmbk-license-engine' ); ?></strong> <code>get_file_data()</code> <span class="description">(<?php echo esc_html( sprintf( /* translators: %s: fallback version */ __( 'fallback: %s', 'kmbk-license-engine' ), $fallback_ver ) ); ?>)</span>
+									</p>
+									<p class="description" style="margin:0;">
+										<strong><?php esc_html_e( 'API Base:', 'kmbk-license-engine' ); ?></strong> <code><?php echo esc_html( rest_url( 'kmbk-license-engine/v1/' ) ); ?></code>
+									</p>
+								</td>
+							</tr>
+							<tr>
+								<th><?php esc_html_e( 'Select SDK Modules', 'kmbk-license-engine' ); ?></th>
+								<td>
+									<fieldset>
+										<label style="display:block;margin-bottom:6px;">
+											<input type="checkbox" name="sdk_include_license" value="1" checked />
+											<strong><?php esc_html_e( 'License Manager & Auto-Updater', 'kmbk-license-engine' ); ?></strong>
+											<span class="description">— <?php esc_html_e( 'For Pro / self-hosted plugins (activation, verification, Ed25519 signature check & WP auto-updates).', 'kmbk-license-engine' ); ?></span>
+										</label>
+										<label style="display:block;">
+											<input type="checkbox" name="sdk_include_telemetry" value="1" checked />
+											<strong><?php esc_html_e( 'Opt-In Telemetry Client', 'kmbk-license-engine' ); ?></strong>
+											<span class="description">— <?php esc_html_e( 'For Free or Pro plugins (strictly opt-in, WordPress.org compliant, zero PII).', 'kmbk-license-engine' ); ?></span>
+										</label>
+									</fieldset>
+								</td>
+							</tr>
+						</table>
+
+						<p style="margin:10px 0 14px;">
+							<button type="submit" class="button button-primary">
+								<?php echo esc_html( sprintf( /* translators: %s: zip filename */ __( 'Download Namespaced SDK (%s.zip)', 'kmbk-license-engine' ), $sdk_folder ) ); ?>
+							</button>
+						</p>
+					</form>
+
+					<p class="description" style="margin-bottom:6px;"><strong><?php esc_html_e( '1-Line Integration (after extracting into your plugin):', 'kmbk-license-engine' ); ?></strong></p>
+					<pre class="kmbkle-code-block"><?php echo esc_html( "require_once __DIR__ . '/includes/" . $sdk_folder . "/kmbk-sdk-init.php';\n\$kmbk_sdk = \\" . $sdk_namespace . "\\init( __FILE__ );\n\n// Gate Pro features (when License Manager is included):\nif ( isset( \$kmbk_sdk['license'] ) && \$kmbk_sdk['license']->is_pro() ) {\n\t// Load Pro modules\n}" ); ?></pre>
 				</div>
 			<?php endif; ?>
 		</div>

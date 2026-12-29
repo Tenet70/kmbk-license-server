@@ -4,7 +4,7 @@ Tags: licensing, license manager, license server, software licensing, rest api
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: Proprietary
 License URI: https://kmbk.ca/
 
@@ -49,6 +49,9 @@ When explicitly enabled, the SDK sends a non-blocking `POST` request to the conf
 For more information, see the privacy policy at https://kmbk.ca/privacy-policy/.
 
 == Changelog ==
+
+= 1.2.2 =
+* Added Unified, Namespaced Per-Product SDK (.zip) Generator (`SdkGenerator`) on the Products screen with selectable License/Updater and Opt-In Telemetry modules, dynamic PHP namespacing (`KMBK_SDK\<Product>`), and automatic plugin version detection via `get_file_data()`.
 
 = 1.2.0 =
 * Added self-hosted opt-in telemetry receiver (`POST /wp-json/kmbk-license/v1/telemetry`), Telemetry admin dashboard, and drop-in `KMBK_Telemetry_Client` SDK (`includes/sdk/class-kmbk-telemetry-client.php`) disabled by default.
