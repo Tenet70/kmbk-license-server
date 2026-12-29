@@ -25,6 +25,7 @@ $kmbk_license_engine_tables = array(
 	$wpdb->prefix . 'kmbkle_logs',
 	$wpdb->prefix . 'kmbkle_activations',
 	$wpdb->prefix . 'kmbkle_licenses',
+	$wpdb->prefix . 'kmbkle_categories',
 	$wpdb->prefix . 'kmbkle_products',
 );
 

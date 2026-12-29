@@ -13,6 +13,7 @@ use KMBKLicenseEngine\Admin\AdminMenu;
 use KMBKLicenseEngine\Api\RestController;
 use KMBKLicenseEngine\Cli\WpCliCommands;
 use KMBKLicenseEngine\Database\ActivationRepository;
+use KMBKLicenseEngine\Database\CategoryRepository;
 use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
 use KMBKLicenseEngine\Database\ReleaseRepository;
@@ -32,6 +33,7 @@ final class Plugin {
 	private bool $booted             = false;
 
 	public ProductRepository $products;
+	public CategoryRepository $categories;
 	public LicenseRepository $licenses;
 	public ActivationRepository $activations;
 	public ReleaseRepository $releases_repo;
@@ -60,6 +62,7 @@ final class Plugin {
 		}
 
 		$this->products      = new ProductRepository();
+		$this->categories    = new CategoryRepository();
 		$this->licenses      = new LicenseRepository();
 		$this->activations   = new ActivationRepository();
 		$this->releases_repo = new ReleaseRepository();

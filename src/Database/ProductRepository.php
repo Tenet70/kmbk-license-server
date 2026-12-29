@@ -21,15 +21,21 @@ class ProductRepository {
 	}
 
 	/**
-	 * List all products.
+	 * List all products, optionally filtered by category_id.
 	 *
+	 * @param int|null $category_id Optional category ID filter (0 = uncategorized, null = all).
 	 * @return array<int, object>
 	 */
-	public function all(): array {
+	public function all( ?int $category_id = null ): array {
 		global $wpdb;
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC', $table ) );
+		if ( null !== $category_id ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table.
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE category_id = %d ORDER BY id DESC', $table, $category_id ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table.
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC', $table ) );
+		}
 		return is_array( $rows ) ? array_map( array( $this, 'hydrate' ), $rows ) : array();
 	}
 
@@ -409,6 +415,7 @@ class ProductRepository {
 		return array(
 			'slug'                  => $slug ?: 'product',
 			'name'                  => $name,
+			'category_id'           => absint( $data['category_id'] ?? ( $existing ? $existing->category_id : 0 ) ),
 			'product_type'          => $product_type,
 			'bundle_products'       => wp_json_encode( $bundle_products ),
 			'key_prefix'            => substr( $prefix, 0, 12 ),
@@ -440,6 +447,7 @@ class ProductRepository {
 
 	private function hydrate( object $row ): object {
 		$row->id                    = (int) $row->id;
+		$row->category_id           = (int) ( $row->category_id ?? 0 );
 		$row->default_max_sites     = (int) $row->default_max_sites;
 		$row->default_validity_days = (int) $row->default_validity_days;
 		$row->trial_days            = (int) ( $row->trial_days ?? 0 );

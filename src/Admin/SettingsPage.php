@@ -2,9 +2,12 @@
 /**
  * KMBK License Server Tabbed Settings Page.
  *
- * Provides the "General, Security & Emails" tab (key defaults, staging exemptions,
- * domain/IP blocklist, Ed25519 signing keys, delivery & expiry reminder emails),
- * and supports additional tabs registered by extensions via filters/actions.
+ * Organizes settings into clean, focused tabs:
+ *  - General & Logs (key defaults, grace period, API log retention/cleanup, uninstall)
+ *  - Security & Signing (rate limiting, proxy headers, staging exemptions, blocklist, Ed25519 keys)
+ *  - Emails & Reminders (delivery email & automated expiration/renewal reminders)
+ *
+ * Additional tabs are registered by KMBK License Server Pro and extensions via filters/actions.
  *
  * @package KMBKLicenseEngine\Admin
  */
@@ -30,7 +33,7 @@ class SettingsPage {
 		if ( ! empty( $_POST['kmbkle_regen_signing_nonce'] ) ) {
 			if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kmbkle_regen_signing_nonce'] ) ), 'kmbkle_regen_signing_keys' ) ) {
 				CryptoSigner::regenerate_keys();
-				wp_safe_redirect( add_query_arg( array( 'page' => 'kmbk-license-engine-settings', 'tab' => 'general', 'kmbkle_msg' => 'keys_regenerated' ), admin_url( 'admin.php' ) ) );
+				wp_safe_redirect( add_query_arg( array( 'page' => 'kmbk-license-engine-settings', 'tab' => 'security', 'kmbkle_msg' => 'keys_regenerated' ), admin_url( 'admin.php' ) ) );
 				exit;
 			}
 		}
@@ -70,40 +73,49 @@ class SettingsPage {
 			$existing = array();
 		}
 
-		$raw_prefix = isset( $_POST['key_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['key_prefix'] ) ) : 'KMBK';
-		$key_prefix = strtoupper( (string) preg_replace( '/[^A-Z0-9]/i', '', $raw_prefix ) );
-		if ( '' === $key_prefix ) {
-			$key_prefix = 'KMBK';
-		}
+		$saved_tab = sanitize_key( (string) wp_unslash( $_POST['kmbkle_settings_tab'] ?? 'general' ) );
+		$patch     = array();
 
-		$updated = array_merge(
-			$existing,
-			array(
+		if ( 'security' === $saved_tab ) {
+			$patch = array(
+				'rate_limit_per_minute'   => max( 10, absint( $_POST['rate_limit_per_minute'] ?? 60 ) ),
+				'trust_proxy_headers'     => ! empty( $_POST['trust_proxy_headers'] ) ? 1 : 0,
+				'exempt_staging_domains'  => ! empty( $_POST['exempt_staging_domains'] ) ? 1 : 0,
+				'custom_staging_patterns' => sanitize_textarea_field( (string) wp_unslash( $_POST['custom_staging_patterns'] ?? '' ) ),
+				'blocked_domains_ips'     => sanitize_textarea_field( (string) wp_unslash( $_POST['blocked_domains_ips'] ?? '' ) ),
+			);
+		} elseif ( 'emails' === $saved_tab ) {
+			$patch = array(
+				'send_delivery_email'     => ! empty( $_POST['send_delivery_email'] ) ? 1 : 0,
+				'email_from_name'         => sanitize_text_field( (string) wp_unslash( $_POST['email_from_name'] ?? '' ) ),
+				'email_from_address'      => sanitize_email( (string) wp_unslash( $_POST['email_from_address'] ?? '' ) ),
+				'email_subject'           => sanitize_text_field( (string) wp_unslash( $_POST['email_subject'] ?? '' ) ),
+				'email_body'              => sanitize_textarea_field( (string) wp_unslash( $_POST['email_body'] ?? '' ) ),
+				'enable_expiry_reminders' => ! empty( $_POST['enable_expiry_reminders'] ) ? 1 : 0,
+				'reminder_schedule_days'  => sanitize_text_field( (string) wp_unslash( $_POST['reminder_schedule_days'] ?? '30, 7, 0, -7' ) ),
+				'reminder_email_subject'  => sanitize_text_field( (string) wp_unslash( $_POST['reminder_email_subject'] ?? '' ) ),
+				'reminder_email_body'     => sanitize_textarea_field( (string) wp_unslash( $_POST['reminder_email_body'] ?? '' ) ),
+			);
+		} else {
+			$saved_tab  = 'general';
+			$raw_prefix = isset( $_POST['key_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['key_prefix'] ) ) : 'KMBK';
+			$key_prefix = strtoupper( (string) preg_replace( '/[^A-Z0-9]/i', '', $raw_prefix ) );
+			if ( '' === $key_prefix ) {
+				$key_prefix = 'KMBK';
+			}
+
+			$patch = array(
 				'key_prefix'               => $key_prefix,
-				'rate_limit_per_minute'    => max( 10, absint( $_POST['rate_limit_per_minute'] ?? 60 ) ),
 				'expiry_grace_days'        => isset( $_POST['expiry_grace_days'] ) ? max( 0, absint( $_POST['expiry_grace_days'] ) ) : 14,
 				'expiry_free_fallback'     => ! empty( $_POST['expiry_free_fallback'] ) ? 1 : 0,
-				'exempt_staging_domains'   => ! empty( $_POST['exempt_staging_domains'] ) ? 1 : 0,
-				'custom_staging_patterns'  => sanitize_textarea_field( (string) wp_unslash( $_POST['custom_staging_patterns'] ?? '' ) ),
-				'blocked_domains_ips'      => sanitize_textarea_field( (string) wp_unslash( $_POST['blocked_domains_ips'] ?? '' ) ),
-				'trust_proxy_headers'      => ! empty( $_POST['trust_proxy_headers'] ) ? 1 : 0,
 				'api_log_retention_days'   => isset( $_POST['api_log_retention_days'] ) ? max( 0, absint( $_POST['api_log_retention_days'] ) ) : 30,
 				'skip_ok_verify_logs'      => ! empty( $_POST['skip_ok_verify_logs'] ) ? 1 : 0,
-				'send_delivery_email'      => ! empty( $_POST['send_delivery_email'] ) ? 1 : 0,
-				'email_from_name'          => sanitize_text_field( (string) wp_unslash( $_POST['email_from_name'] ?? '' ) ),
-				'email_from_address'       => sanitize_email( (string) wp_unslash( $_POST['email_from_address'] ?? '' ) ),
-				'email_subject'            => sanitize_text_field( (string) wp_unslash( $_POST['email_subject'] ?? '' ) ),
-				'email_body'               => sanitize_textarea_field( (string) wp_unslash( $_POST['email_body'] ?? '' ) ),
-				'enable_expiry_reminders'  => ! empty( $_POST['enable_expiry_reminders'] ) ? 1 : 0,
-				'reminder_schedule_days'   => sanitize_text_field( (string) wp_unslash( $_POST['reminder_schedule_days'] ?? '30, 7, 0, -7' ) ),
-				'reminder_email_subject'   => sanitize_text_field( (string) wp_unslash( $_POST['reminder_email_subject'] ?? '' ) ),
-				'reminder_email_body'      => sanitize_textarea_field( (string) wp_unslash( $_POST['reminder_email_body'] ?? '' ) ),
 				'delete_data_on_uninstall' => ! empty( $_POST['delete_data_on_uninstall'] ) ? 1 : 0,
-			)
-		);
+			);
+		}
 
-		update_option( 'kmbk_license_engine_settings', $updated );
-		wp_safe_redirect( add_query_arg( array( 'page' => 'kmbk-license-engine-settings', 'tab' => 'general', 'kmbkle_msg' => 'saved' ), admin_url( 'admin.php' ) ) );
+		update_option( 'kmbk_license_engine_settings', array_merge( $existing, $patch ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'kmbk-license-engine-settings', 'tab' => $saved_tab, 'kmbkle_msg' => 'saved' ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
@@ -114,7 +126,9 @@ class SettingsPage {
 		}
 
 		$tabs = array(
-			'general' => __( 'General, Security & Emails', 'kmbk-license-engine' ),
+			'general'  => __( 'General & Logs', 'kmbk-license-engine' ),
+			'security' => __( 'Security & Signing', 'kmbk-license-engine' ),
+			'emails'   => __( 'Emails & Reminders', 'kmbk-license-engine' ),
 		);
 
 		/**
@@ -178,6 +192,10 @@ class SettingsPage {
 
 			<?php if ( 'general' === $active_tab ) : ?>
 				<?php $this->render_general_tab( $s ); ?>
+			<?php elseif ( 'security' === $active_tab ) : ?>
+				<?php $this->render_security_tab( $s ); ?>
+			<?php elseif ( 'emails' === $active_tab ) : ?>
+				<?php $this->render_emails_tab( $s ); ?>
 			<?php else : ?>
 				<div class="kmbkle-panel">
 					<?php
@@ -195,55 +213,84 @@ class SettingsPage {
 	}
 
 	/**
-	 * Render the General, Security & Emails settings tab as a modern card grid.
+	 * Render the General & Logs settings tab.
 	 *
 	 * @param array<string, mixed> $s Settings array.
 	 */
 	private function render_general_tab( array $s ): void {
-		$sign_alg   = CryptoSigner::get_algorithm();
-		$pub_key    = CryptoSigner::get_public_key();
-		$merge_tags = array( '{site_name}', '{customer_name}', '{product_name}', '{tier}', '{license_key}', '{max_sites}', '{expires_at}', '{portal_url}', '{renewal_url}', '{upgrade_url}' );
 		?>
 		<form method="post" id="kmbkle-settings-form">
 			<?php wp_nonce_field( 'kmbkle_save_settings', 'kmbkle_settings_nonce' ); ?>
+			<input type="hidden" name="kmbkle_settings_tab" value="general" />
 
 			<div class="kmbkle-settings-grid">
-				<!-- Card 1: License Key, Staging & Security Rules -->
+				<div class="kmbkle-card-stack">
+					<section class="kmbkle-card">
+						<div class="kmbkle-card-head">
+							<span class="kmbkle-card-icon" aria-hidden="true">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+							</span>
+							<div>
+								<h2><?php esc_html_e( 'License Defaults & Grace Period', 'kmbk-license-engine' ); ?></h2>
+								<p class="kmbkle-card-desc"><?php esc_html_e( 'Default key prefix and expiration grace behavior for issued licenses.', 'kmbk-license-engine' ); ?></p>
+							</div>
+						</div>
+
+						<div class="kmbkle-field-row-2">
+							<div class="kmbkle-field">
+								<label for="kmbkle_key_prefix"><?php esc_html_e( 'Default Key Prefix', 'kmbk-license-engine' ); ?></label>
+								<input type="text" id="kmbkle_key_prefix" name="key_prefix" value="<?php echo esc_attr( (string) ( $s['key_prefix'] ?? 'KMBK' ) ); ?>" style="text-transform:uppercase;" placeholder="KMBK" />
+							</div>
+							<div class="kmbkle-field">
+								<label for="kmbkle_expiry_grace_days"><?php esc_html_e( 'Expiry Grace (Days)', 'kmbk-license-engine' ); ?></label>
+								<input type="number" id="kmbkle_expiry_grace_days" name="expiry_grace_days" min="0" value="<?php echo esc_attr( (string) ( array_key_exists( 'expiry_grace_days', $s ) ? (int) $s['expiry_grace_days'] : 14 ) ); ?>" />
+							</div>
+						</div>
+
+						<div class="kmbkle-toggle-row">
+							<div>
+								<strong><?php esc_html_e( 'Graceful Free-Tier Fallback', 'kmbk-license-engine' ); ?></strong>
+								<span class="kmbkle-muted"><?php esc_html_e( 'Downgrade expired licenses to Free after the grace period instead of hard-locking.', 'kmbk-license-engine' ); ?></span>
+							</div>
+							<label class="kmbkle-switch">
+								<input type="checkbox" name="expiry_free_fallback" value="1" <?php checked( ! array_key_exists( 'expiry_free_fallback', $s ) || ! empty( $s['expiry_free_fallback'] ) ); ?> />
+								<span class="kmbkle-slider"></span>
+							</label>
+						</div>
+					</section>
+
+					<section class="kmbkle-card kmbkle-card--danger">
+						<div class="kmbkle-card-head">
+							<span class="kmbkle-card-icon kmbkle-card-icon--danger" aria-hidden="true">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+							</span>
+							<div>
+								<h2><?php esc_html_e( 'Danger Zone', 'kmbk-license-engine' ); ?></h2>
+								<p class="kmbkle-card-desc"><?php esc_html_e( 'Permanent data deletion options when removing this plugin.', 'kmbk-license-engine' ); ?></p>
+							</div>
+						</div>
+						<div class="kmbkle-toggle-row">
+							<div>
+								<strong><?php esc_html_e( 'Delete All Data on Uninstall', 'kmbk-license-engine' ); ?></strong>
+								<span class="kmbkle-muted"><?php esc_html_e( 'Drop all KMBK License Server database tables and settings when uninstalled.', 'kmbk-license-engine' ); ?></span>
+							</div>
+							<label class="kmbkle-switch kmbkle-switch--danger">
+								<input type="checkbox" name="delete_data_on_uninstall" value="1" <?php checked( ! empty( $s['delete_data_on_uninstall'] ) ); ?> />
+								<span class="kmbkle-slider"></span>
+							</label>
+						</div>
+					</section>
+				</div>
+
 				<section class="kmbkle-card">
 					<div class="kmbkle-card-head">
 						<span class="kmbkle-card-icon" aria-hidden="true">
-							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
 						</span>
 						<div>
-							<h2><?php esc_html_e( 'License Key, Staging & Security Rules', 'kmbk-license-engine' ); ?></h2>
-							<p class="kmbkle-card-desc"><?php esc_html_e( 'Key format, API rate limits, grace period behavior, staging exemptions, and blocklists.', 'kmbk-license-engine' ); ?></p>
+							<h2><?php esc_html_e( 'API Logs & Maintenance', 'kmbk-license-engine' ); ?></h2>
+							<p class="kmbkle-card-desc"><?php esc_html_e( 'Control log retention, routine check filtering, and manual log cleanup.', 'kmbk-license-engine' ); ?></p>
 						</div>
-					</div>
-
-					<div class="kmbkle-field-row">
-						<div class="kmbkle-field">
-							<label for="kmbkle_key_prefix"><?php esc_html_e( 'Default Key Prefix', 'kmbk-license-engine' ); ?></label>
-							<input type="text" id="kmbkle_key_prefix" name="key_prefix" value="<?php echo esc_attr( (string) ( $s['key_prefix'] ?? 'KMBK' ) ); ?>" style="text-transform:uppercase;" placeholder="KMBK" />
-						</div>
-						<div class="kmbkle-field">
-							<label for="kmbkle_rate_limit"><?php esc_html_e( 'Rate Limit / Min', 'kmbk-license-engine' ); ?></label>
-							<input type="number" id="kmbkle_rate_limit" name="rate_limit_per_minute" min="10" value="<?php echo esc_attr( (string) ( $s['rate_limit_per_minute'] ?? 60 ) ); ?>" />
-						</div>
-						<div class="kmbkle-field">
-							<label for="kmbkle_expiry_grace_days"><?php esc_html_e( 'Expiry Grace (Days)', 'kmbk-license-engine' ); ?></label>
-							<input type="number" id="kmbkle_expiry_grace_days" name="expiry_grace_days" min="0" value="<?php echo esc_attr( (string) ( array_key_exists( 'expiry_grace_days', $s ) ? (int) $s['expiry_grace_days'] : 14 ) ); ?>" />
-						</div>
-					</div>
-
-					<div class="kmbkle-toggle-row">
-						<div>
-							<strong><?php esc_html_e( 'Trust Cloudflare / Proxy IP Headers', 'kmbk-license-engine' ); ?></strong>
-							<span class="kmbkle-muted"><?php esc_html_e( 'Read CF-Connecting-IP and X-Forwarded-For for accurate rate limiting.', 'kmbk-license-engine' ); ?></span>
-						</div>
-						<label class="kmbkle-switch">
-							<input type="checkbox" name="trust_proxy_headers" value="1" <?php checked( ! empty( $s['trust_proxy_headers'] ) ); ?> />
-							<span class="kmbkle-slider"></span>
-						</label>
 					</div>
 
 					<div class="kmbkle-field">
@@ -283,14 +330,58 @@ class SettingsPage {
 							</button>
 						</div>
 					</div>
+				</section>
+			</div>
+
+			<div class="kmbkle-sticky-savebar">
+				<span class="kmbkle-muted"><?php esc_html_e( 'All changes take effect immediately across API endpoints.', 'kmbk-license-engine' ); ?></span>
+				<button type="submit" class="kmbkle-btn kmbkle-btn-primary kmbkle-btn-lg"><?php esc_html_e( 'Save General Settings', 'kmbk-license-engine' ); ?></button>
+			</div>
+		</form>
+
+		<form method="post" id="kmbkle-clear-logs-form" style="display:none;">
+			<?php wp_nonce_field( 'kmbkle_clear_logs', 'kmbkle_clear_logs_nonce' ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Render the Security & Signing settings tab.
+	 *
+	 * @param array<string, mixed> $s Settings array.
+	 */
+	private function render_security_tab( array $s ): void {
+		$sign_alg = CryptoSigner::get_algorithm();
+		$pub_key  = CryptoSigner::get_public_key();
+		?>
+		<form method="post" id="kmbkle-security-form">
+			<?php wp_nonce_field( 'kmbkle_save_settings', 'kmbkle_settings_nonce' ); ?>
+			<input type="hidden" name="kmbkle_settings_tab" value="security" />
+
+			<div class="kmbkle-settings-grid">
+				<section class="kmbkle-card">
+					<div class="kmbkle-card-head">
+						<span class="kmbkle-card-icon" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+						</span>
+						<div>
+							<h2><?php esc_html_e( 'Rate Limiting, Staging & Blocklists', 'kmbk-license-engine' ); ?></h2>
+							<p class="kmbkle-card-desc"><?php esc_html_e( 'API rate limits, proxy IP trust, staging exemptions, and domain/IP blocklists.', 'kmbk-license-engine' ); ?></p>
+						</div>
+					</div>
+
+					<div class="kmbkle-field">
+						<label for="kmbkle_rate_limit"><?php esc_html_e( 'Rate Limit / Min', 'kmbk-license-engine' ); ?></label>
+						<input type="number" id="kmbkle_rate_limit" name="rate_limit_per_minute" min="10" value="<?php echo esc_attr( (string) ( $s['rate_limit_per_minute'] ?? 60 ) ); ?>" style="max-width:140px;" />
+					</div>
 
 					<div class="kmbkle-toggle-row">
 						<div>
-							<strong><?php esc_html_e( 'Graceful Free-Tier Fallback', 'kmbk-license-engine' ); ?></strong>
-							<span class="kmbkle-muted"><?php esc_html_e( 'Downgrade expired licenses to Free after the grace period instead of hard-locking.', 'kmbk-license-engine' ); ?></span>
+							<strong><?php esc_html_e( 'Trust Cloudflare / Proxy IP Headers', 'kmbk-license-engine' ); ?></strong>
+							<span class="kmbkle-muted"><?php esc_html_e( 'Read CF-Connecting-IP and X-Forwarded-For for accurate rate limiting.', 'kmbk-license-engine' ); ?></span>
 						</div>
 						<label class="kmbkle-switch">
-							<input type="checkbox" name="expiry_free_fallback" value="1" <?php checked( ! array_key_exists( 'expiry_free_fallback', $s ) || ! empty( $s['expiry_free_fallback'] ) ); ?> />
+							<input type="checkbox" name="trust_proxy_headers" value="1" <?php checked( ! empty( $s['trust_proxy_headers'] ) ); ?> />
 							<span class="kmbkle-slider"></span>
 						</label>
 					</div>
@@ -318,7 +409,68 @@ class SettingsPage {
 					</div>
 				</section>
 
-				<!-- Card 2: License Delivery Email -->
+				<section class="kmbkle-card">
+					<div class="kmbkle-card-head">
+						<span class="kmbkle-card-icon" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+						</span>
+						<div>
+							<div class="kmbkle-title-row">
+								<h2><?php esc_html_e( 'Cryptographic Offline Response Signing', 'kmbk-license-engine' ); ?></h2>
+								<span class="kmbkle-alg-badge"><?php echo esc_html( strtoupper( $sign_alg ) ); ?></span>
+							</div>
+							<p class="kmbkle-card-desc"><?php esc_html_e( 'Signs every /activate and /verify payload so distributed plugins resist wp_options tampering.', 'kmbk-license-engine' ); ?></p>
+						</div>
+					</div>
+
+					<?php if ( '' !== $pub_key ) : ?>
+						<div class="kmbkle-field">
+							<label><?php esc_html_e( 'Ed25519 Public Key (SDK public_key)', 'kmbk-license-engine' ); ?></label>
+							<div class="kmbkle-key-box">
+								<code id="kmbkle-ed25519-pub" class="kmbkle-copy-key"><?php echo esc_html( $pub_key ); ?></code>
+								<button type="button" class="kmbkle-btn kmbkle-btn-secondary kmbkle-copy-btn" data-copy-target="kmbkle-ed25519-pub">
+									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+									<span><?php esc_html_e( 'Copy Key', 'kmbk-license-engine' ); ?></span>
+								</button>
+							</div>
+						</div>
+					<?php else : ?>
+						<p class="kmbkle-muted"><?php esc_html_e( 'PHP ext-sodium is not enabled on this server; falling back to server-side HMAC-SHA256 signing.', 'kmbk-license-engine' ); ?></p>
+					<?php endif; ?>
+
+					<div class="kmbkle-card-actions">
+						<button type="submit" form="kmbkle-regen-keys-form" class="kmbkle-btn kmbkle-btn-outline" onclick="return confirm('<?php echo esc_js( __( 'Regenerate signing keypair? Existing plugins pinned to the old public key will need the new key.', 'kmbk-license-engine' ) ); ?>');">
+							<?php esc_html_e( 'Regenerate Keypair', 'kmbk-license-engine' ); ?>
+						</button>
+					</div>
+				</section>
+			</div>
+
+			<div class="kmbkle-sticky-savebar">
+				<span class="kmbkle-muted"><?php esc_html_e( 'Security rules apply immediately to all REST API requests.', 'kmbk-license-engine' ); ?></span>
+				<button type="submit" class="kmbkle-btn kmbkle-btn-primary kmbkle-btn-lg"><?php esc_html_e( 'Save Security Settings', 'kmbk-license-engine' ); ?></button>
+			</div>
+		</form>
+
+		<form method="post" id="kmbkle-regen-keys-form" style="display:none;">
+			<?php wp_nonce_field( 'kmbkle_regen_signing_keys', 'kmbkle_regen_signing_nonce' ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Render the Emails & Reminders settings tab.
+	 *
+	 * @param array<string, mixed> $s Settings array.
+	 */
+	private function render_emails_tab( array $s ): void {
+		$merge_tags = array( '{site_name}', '{customer_name}', '{product_name}', '{tier}', '{license_key}', '{max_sites}', '{expires_at}', '{portal_url}', '{renewal_url}', '{upgrade_url}' );
+		?>
+		<form method="post" id="kmbkle-emails-form">
+			<?php wp_nonce_field( 'kmbkle_save_settings', 'kmbkle_settings_nonce' ); ?>
+			<input type="hidden" name="kmbkle_settings_tab" value="emails" />
+
+			<div class="kmbkle-settings-grid">
 				<section class="kmbkle-card">
 					<div class="kmbkle-card-head">
 						<span class="kmbkle-card-icon" aria-hidden="true">
@@ -372,7 +524,6 @@ class SettingsPage {
 					</div>
 				</section>
 
-				<!-- Card 3: Automated Expiration & Renewal Reminders -->
 				<section class="kmbkle-card">
 					<div class="kmbkle-card-head">
 						<span class="kmbkle-card-icon" aria-hidden="true">
@@ -420,83 +571,12 @@ class SettingsPage {
 						</div>
 					</div>
 				</section>
-
-				<!-- Right column stack: Crypto Signing + Danger Zone -->
-				<div class="kmbkle-card-stack">
-					<!-- Card 4: Cryptographic Offline Response Signing -->
-					<section class="kmbkle-card">
-						<div class="kmbkle-card-head">
-							<span class="kmbkle-card-icon" aria-hidden="true">
-								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-							</span>
-							<div>
-								<div class="kmbkle-title-row">
-									<h2><?php esc_html_e( 'Cryptographic Offline Response Signing', 'kmbk-license-engine' ); ?></h2>
-									<span class="kmbkle-alg-badge"><?php echo esc_html( strtoupper( $sign_alg ) ); ?></span>
-								</div>
-								<p class="kmbkle-card-desc"><?php esc_html_e( 'Signs every /activate and /verify payload so distributed plugins resist wp_options tampering.', 'kmbk-license-engine' ); ?></p>
-							</div>
-						</div>
-
-						<?php if ( '' !== $pub_key ) : ?>
-							<div class="kmbkle-field">
-								<label><?php esc_html_e( 'Ed25519 Public Key (SDK public_key)', 'kmbk-license-engine' ); ?></label>
-								<div class="kmbkle-key-box">
-									<code id="kmbkle-ed25519-pub" class="kmbkle-copy-key"><?php echo esc_html( $pub_key ); ?></code>
-									<button type="button" class="kmbkle-btn kmbkle-btn-secondary kmbkle-copy-btn" data-copy-target="kmbkle-ed25519-pub">
-										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-										<span><?php esc_html_e( 'Copy Key', 'kmbk-license-engine' ); ?></span>
-									</button>
-								</div>
-							</div>
-						<?php else : ?>
-							<p class="kmbkle-muted"><?php esc_html_e( 'PHP ext-sodium is not enabled on this server; falling back to server-side HMAC-SHA256 signing.', 'kmbk-license-engine' ); ?></p>
-						<?php endif; ?>
-
-						<div class="kmbkle-card-actions">
-							<button type="submit" form="kmbkle-regen-keys-form" class="kmbkle-btn kmbkle-btn-outline" onclick="return confirm('<?php echo esc_js( __( 'Regenerate signing keypair? Existing plugins pinned to the old public key will need the new key.', 'kmbk-license-engine' ) ); ?>');">
-								<?php esc_html_e( 'Regenerate Keypair', 'kmbk-license-engine' ); ?>
-							</button>
-						</div>
-					</section>
-
-					<!-- Card 5: Danger Zone -->
-					<section class="kmbkle-card kmbkle-card--danger">
-						<div class="kmbkle-card-head">
-							<span class="kmbkle-card-icon kmbkle-card-icon--danger" aria-hidden="true">
-								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-							</span>
-							<div>
-								<h2><?php esc_html_e( 'Danger Zone', 'kmbk-license-engine' ); ?></h2>
-								<p class="kmbkle-card-desc"><?php esc_html_e( 'Permanent data deletion options when removing this plugin.', 'kmbk-license-engine' ); ?></p>
-							</div>
-						</div>
-						<div class="kmbkle-toggle-row">
-							<div>
-								<strong><?php esc_html_e( 'Delete All Data on Uninstall', 'kmbk-license-engine' ); ?></strong>
-								<span class="kmbkle-muted"><?php esc_html_e( 'Drop all KMBK License Server database tables and settings when uninstalled.', 'kmbk-license-engine' ); ?></span>
-							</div>
-							<label class="kmbkle-switch kmbkle-switch--danger">
-								<input type="checkbox" name="delete_data_on_uninstall" value="1" <?php checked( ! empty( $s['delete_data_on_uninstall'] ) ); ?> />
-								<span class="kmbkle-slider"></span>
-							</label>
-						</div>
-					</section>
-				</div>
 			</div>
 
 			<div class="kmbkle-sticky-savebar">
-				<span class="kmbkle-muted"><?php esc_html_e( 'All changes take effect immediately across API endpoints and emails.', 'kmbk-license-engine' ); ?></span>
-				<button type="submit" class="kmbkle-btn kmbkle-btn-primary kmbkle-btn-lg"><?php esc_html_e( 'Save Settings', 'kmbk-license-engine' ); ?></button>
+				<span class="kmbkle-muted"><?php esc_html_e( 'Email templates and reminder schedules update immediately.', 'kmbk-license-engine' ); ?></span>
+				<button type="submit" class="kmbkle-btn kmbkle-btn-primary kmbkle-btn-lg"><?php esc_html_e( 'Save Email Settings', 'kmbk-license-engine' ); ?></button>
 			</div>
-		</form>
-
-		<form method="post" id="kmbkle-regen-keys-form" style="display:none;">
-			<?php wp_nonce_field( 'kmbkle_regen_signing_keys', 'kmbkle_regen_signing_nonce' ); ?>
-		</form>
-
-		<form method="post" id="kmbkle-clear-logs-form" style="display:none;">
-			<?php wp_nonce_field( 'kmbkle_clear_logs', 'kmbkle_clear_logs_nonce' ); ?>
 		</form>
 		<?php
 	}

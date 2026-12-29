@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace KMBKLicenseEngine\Admin;
 
+use KMBKLicenseEngine\Database\CategoryRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
 use KMBKLicenseEngine\Sdk\SdkGenerator;
 use KMBKLicenseEngine\Security\CryptoSigner;
@@ -20,9 +21,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ProductsPage {
 
 	private ProductRepository $products;
+	private CategoryRepository $categories;
 
-	public function __construct( ProductRepository $products ) {
-		$this->products = $products;
+	public function __construct( ProductRepository $products, ?CategoryRepository $categories = null ) {
+		$this->products   = $products;
+		$this->categories = $categories ?? new CategoryRepository();
 	}
 
 	public function handle_actions(): void {
@@ -91,6 +94,38 @@ class ProductsPage {
 			}
 		}
 
+		// Delete category.
+		if (
+			isset( $_GET['page'], $_GET['action'], $_GET['category_id'], $_GET['_wpnonce'] )
+			&& 'kmbk-license-engine-products' === sanitize_key( (string) wp_unslash( $_GET['page'] ) )
+			&& 'delete_category' === sanitize_key( (string) wp_unslash( $_GET['action'] ) )
+		) {
+			$cid = absint( $_GET['category_id'] );
+			if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'kmbkle_delete_category_' . $cid ) ) {
+				$this->categories->delete( $cid );
+				wp_safe_redirect( add_query_arg( array( 'page' => 'kmbk-license-engine-products', 'view' => 'categories', 'kmbkle_msg' => 'cat_deleted' ), admin_url( 'admin.php' ) ) );
+				exit;
+			}
+		}
+
+		// Save category.
+		if ( ! empty( $_POST['kmbkle_save_category_nonce'] ) ) {
+			if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kmbkle_save_category_nonce'] ) ), 'kmbkle_save_category' ) ) {
+				$cid  = absint( $_POST['category_id'] ?? 0 );
+				$data = array(
+					'name'        => sanitize_text_field( (string) wp_unslash( $_POST['cat_name'] ?? '' ) ),
+					'slug'        => sanitize_title( (string) wp_unslash( $_POST['cat_slug'] ?? '' ) ),
+					'color'       => sanitize_hex_color( (string) wp_unslash( $_POST['cat_color'] ?? '#4f46e5' ) ) ?: '#4f46e5',
+					'sort_order'  => (int) ( $_POST['cat_sort_order'] ?? 0 ),
+					'description' => sanitize_textarea_field( (string) wp_unslash( $_POST['cat_description'] ?? '' ) ),
+				);
+				$res  = $cid > 0 ? $this->categories->update( $cid, $data ) : $this->categories->create( $data );
+				$cmsg = is_wp_error( $res ) ? 'cat_error' : 'cat_saved';
+				wp_safe_redirect( add_query_arg( array( 'page' => 'kmbk-license-engine-products', 'view' => 'categories', 'kmbkle_msg' => $cmsg ), admin_url( 'admin.php' ) ) );
+				exit;
+			}
+		}
+
 		// Delete product.
 		if (
 			isset( $_GET['page'], $_GET['action'], $_GET['product_id'], $_GET['_wpnonce'] )
@@ -120,6 +155,7 @@ class ProductsPage {
 		$data = array(
 			'name'                  => sanitize_text_field( (string) wp_unslash( $_POST['name'] ?? '' ) ),
 			'slug'                  => sanitize_title( (string) wp_unslash( $_POST['slug'] ?? '' ) ),
+			'category_id'           => absint( $_POST['category_id'] ?? 0 ),
 			'product_type'          => sanitize_key( (string) wp_unslash( $_POST['product_type'] ?? 'plugin' ) ),
 			'bundle_products'       => sanitize_text_field( (string) wp_unslash( $_POST['bundle_products'] ?? '' ) ),
 			'key_prefix'            => sanitize_text_field( (string) wp_unslash( $_POST['key_prefix'] ?? $default_pref ) ),
@@ -191,14 +227,31 @@ class ProductsPage {
 		$action = sanitize_key( (string) wp_unslash( $_GET['action'] ?? '' ) );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$pid = absint( $_GET['product_id'] ?? 0 );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$view = sanitize_key( (string) wp_unslash( $_GET['view'] ?? 'products' ) );
 
 		if ( 'new' === $action || ( 'edit' === $action && $pid > 0 ) ) {
 			$this->render_form( $pid > 0 ? $this->products->find( $pid ) : null );
 			return;
 		}
 
-		$items   = $this->products->all();
-		$has_rel = kmbk_license_engine()->has_feature( 'releases' );
+		$all_cats = $this->categories->all();
+		$cat_map  = array();
+		foreach ( $all_cats as $cat ) {
+			$cat_map[ (int) $cat->id ] = $cat;
+		}
+
+		if ( 'categories' === $view ) {
+			$this->render_categories_view( $all_cats );
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$has_cat_filter = isset( $_GET['category_id'] ) && '' !== (string) wp_unslash( $_GET['category_id'] );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$filter_cat_id = $has_cat_filter ? absint( $_GET['category_id'] ) : null;
+		$items         = $this->products->all( $filter_cat_id );
+		$has_rel       = kmbk_license_engine()->has_feature( 'releases' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$msg = sanitize_key( (string) wp_unslash( $_GET['kmbkle_msg'] ?? '' ) );
 		?>
@@ -207,10 +260,24 @@ class ProductsPage {
 			AdminMenu::render_header(
 				$has_rel ? __( 'Products & Releases', 'kmbk-license-engine' ) : __( 'Products', 'kmbk-license-engine' ),
 				$has_rel
-					? __( 'Define plugins, themes, apps, or all-access bundles, map WooCommerce variations, and publish protected .zip releases.', 'kmbk-license-engine' )
-					: __( 'Define your software products, bundles, key formats, trials, and feature flags.', 'kmbk-license-engine' )
+					? __( 'Define plugins, themes, apps, or all-access bundles, organize categories, map WooCommerce variations, and publish protected .zip releases.', 'kmbk-license-engine' )
+					: __( 'Define your software products, organize categories, bundles, key formats, trials, and feature flags.', 'kmbk-license-engine' )
 			);
 			?>
+
+			<div class="kmbkle-segmented-wrap">
+				<nav class="kmbkle-tabs kmbkle-segmented" aria-label="<?php esc_attr_e( 'Products Views', 'kmbk-license-engine' ); ?>">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products' ) ); ?>" class="kmbkle-tab is-active">
+						<?php esc_html_e( 'Products', 'kmbk-license-engine' ); ?>
+					</a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&view=categories' ) ); ?>" class="kmbkle-tab">
+						<?php
+						/* translators: %d: number of categories */
+						printf( esc_html__( 'Categories (%d)', 'kmbk-license-engine' ), count( $all_cats ) );
+						?>
+					</a>
+				</nav>
+			</div>
 
 			<?php if ( 'saved' === $msg ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Product saved.', 'kmbk-license-engine' ); ?></p></div>
@@ -218,18 +285,38 @@ class ProductsPage {
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Product deleted.', 'kmbk-license-engine' ); ?></p></div>
 			<?php endif; ?>
 
-			<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0;">
-				<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&action=new' ) ); ?>" class="button button-primary">
-					+ <?php esc_html_e( 'Add New Product', 'kmbk-license-engine' ); ?>
-				</a>
-				<?php
-				/**
-				 * Allow Pro add-on to render extra toolbar buttons (e.g. Import WooCommerce Products).
-				 *
-				 * @param array<int, object> $items Existing License Engine products.
-				 */
-				do_action( 'kmbk_license_engine_products_toolbar_extra', $items );
-				?>
+			<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0;">
+				<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&action=new' ) ); ?>" class="button button-primary">
+						+ <?php esc_html_e( 'Add New Product', 'kmbk-license-engine' ); ?>
+					</a>
+					<?php
+					/**
+					 * Allow Pro add-on to render extra toolbar buttons (e.g. Import WooCommerce Products).
+					 *
+					 * @param array<int, object> $items Existing License Engine products.
+					 */
+					do_action( 'kmbk_license_engine_products_toolbar_extra', $items );
+					?>
+				</div>
+				<?php if ( ! empty( $all_cats ) ) : ?>
+					<form method="get" style="display:flex;gap:6px;align-items:center;">
+						<input type="hidden" name="page" value="kmbk-license-engine-products" />
+						<label for="kmbkle_filter_cat" class="screen-reader-text"><?php esc_html_e( 'Filter by Category', 'kmbk-license-engine' ); ?></label>
+						<select id="kmbkle_filter_cat" name="category_id" onchange="this.form.submit()">
+							<option value=""><?php esc_html_e( 'All Categories', 'kmbk-license-engine' ); ?></option>
+							<option value="0" <?php selected( $filter_cat_id, 0 ); ?>><?php esc_html_e( 'Uncategorized', 'kmbk-license-engine' ); ?></option>
+							<?php foreach ( $all_cats as $cat ) : ?>
+								<option value="<?php echo esc_attr( (string) $cat->id ); ?>" <?php selected( $filter_cat_id, (int) $cat->id ); ?>>
+									<?php echo esc_html( $cat->name ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<?php if ( null !== $filter_cat_id ) : ?>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products' ) ); ?>" class="button button-secondary"><?php esc_html_e( 'Reset', 'kmbk-license-engine' ); ?></a>
+						<?php endif; ?>
+					</form>
+				<?php endif; ?>
 			</div>
 
 			<?php
@@ -246,6 +333,7 @@ class ProductsPage {
 					<tr>
 						<th><?php esc_html_e( 'Product', 'kmbk-license-engine' ); ?></th>
 						<th><?php esc_html_e( 'Slug / Type', 'kmbk-license-engine' ); ?></th>
+						<th><?php esc_html_e( 'Category', 'kmbk-license-engine' ); ?></th>
 						<?php do_action( 'kmbk_license_engine_products_table_header_extra' ); ?>
 						<th><?php esc_html_e( 'Defaults', 'kmbk-license-engine' ); ?></th>
 						<th><?php esc_html_e( 'Actions', 'kmbk-license-engine' ); ?></th>
@@ -253,9 +341,10 @@ class ProductsPage {
 				</thead>
 				<tbody>
 					<?php if ( empty( $items ) ) : ?>
-						<tr><td colspan="<?php echo $has_rel ? '6' : '4'; ?>"><?php esc_html_e( 'No products yet. Add your first plugin, theme, app, or bundle!', 'kmbk-license-engine' ); ?></td></tr>
+						<tr><td colspan="<?php echo $has_rel ? '7' : '5'; ?>"><?php esc_html_e( 'No products found. Add your first plugin, theme, app, or bundle!', 'kmbk-license-engine' ); ?></td></tr>
 					<?php else : ?>
 						<?php foreach ( $items as $p ) : ?>
+							<?php $cat = isset( $cat_map[ (int) $p->category_id ] ) ? $cat_map[ (int) $p->category_id ] : null; ?>
 							<tr>
 								<td>
 									<strong><?php echo esc_html( $p->name ); ?></strong>
@@ -270,6 +359,15 @@ class ProductsPage {
 									<span class="kmbkle-badge"><?php echo esc_html( strtoupper( (string) $p->product_type ) ); ?></span>
 									<?php if ( (int) $p->trial_days > 0 ) : ?>
 										<span class="kmbkle-badge kmbkle-badge--warn"><?php echo esc_html( $p->trial_days . 'd trial' ); ?></span>
+									<?php endif; ?>
+								</td>
+								<td>
+									<?php if ( $cat ) : ?>
+										<span class="kmbkle-badge" style="background:<?php echo esc_attr( $cat->color ); ?>1a;color:<?php echo esc_attr( $cat->color ); ?>;border:1px solid <?php echo esc_attr( $cat->color ); ?>40;">
+											<?php echo esc_html( $cat->name ); ?>
+										</span>
+									<?php else : ?>
+										<span class="kmbkle-muted">&mdash;</span>
 									<?php endif; ?>
 								</td>
 								<?php do_action( 'kmbk_license_engine_products_table_cell_extra', $p ); ?>
@@ -296,10 +394,163 @@ class ProductsPage {
 		<?php
 	}
 
+	/**
+	 * Render the Product Categories management view.
+	 *
+	 * @param array<int, object> $all_cats All categories.
+	 */
+	private function render_categories_view( array $all_cats ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$edit_id  = absint( $_GET['edit_category'] ?? 0 );
+		$editing  = $edit_id > 0 ? $this->categories->find( $edit_id ) : null;
+		$counts   = $this->categories->product_counts();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$msg      = sanitize_key( (string) wp_unslash( $_GET['kmbkle_msg'] ?? '' ) );
+		?>
+		<div class="wrap kmbkle-admin-wrap">
+			<?php
+			AdminMenu::render_header(
+				__( 'Product Categories', 'kmbk-license-engine' ),
+				__( 'Organize your plugins, themes, apps, and bundles into color-coded categories.', 'kmbk-license-engine' )
+			);
+			?>
+
+			<div class="kmbkle-segmented-wrap">
+				<nav class="kmbkle-tabs kmbkle-segmented" aria-label="<?php esc_attr_e( 'Products Views', 'kmbk-license-engine' ); ?>">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products' ) ); ?>" class="kmbkle-tab">
+						<?php esc_html_e( 'Products', 'kmbk-license-engine' ); ?>
+					</a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&view=categories' ) ); ?>" class="kmbkle-tab is-active">
+						<?php
+						/* translators: %d: number of categories */
+						printf( esc_html__( 'Categories (%d)', 'kmbk-license-engine' ), count( $all_cats ) );
+						?>
+					</a>
+				</nav>
+			</div>
+
+			<?php if ( 'cat_saved' === $msg ) : ?>
+				<div class="kmbkle-toast kmbkle-toast--success" role="status"><?php esc_html_e( 'Category saved.', 'kmbk-license-engine' ); ?></div>
+			<?php elseif ( 'cat_deleted' === $msg ) : ?>
+				<div class="kmbkle-toast kmbkle-toast--success" role="status"><?php esc_html_e( 'Category deleted.', 'kmbk-license-engine' ); ?></div>
+			<?php elseif ( 'cat_error' === $msg ) : ?>
+				<div class="kmbkle-toast kmbkle-toast--warning" role="status"><?php esc_html_e( 'Could not save category. Please ensure a valid name is provided.', 'kmbk-license-engine' ); ?></div>
+			<?php endif; ?>
+
+			<div class="kmbkle-settings-grid">
+				<section class="kmbkle-card">
+					<div class="kmbkle-card-head">
+						<span class="kmbkle-card-icon" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+						</span>
+						<div>
+							<h2><?php echo $editing ? esc_html__( 'Edit Category', 'kmbk-license-engine' ) : esc_html__( 'Add New Category', 'kmbk-license-engine' ); ?></h2>
+							<p class="kmbkle-card-desc"><?php esc_html_e( 'Group related products for easier filtering and organization.', 'kmbk-license-engine' ); ?></p>
+						</div>
+					</div>
+
+					<form method="post">
+						<?php wp_nonce_field( 'kmbkle_save_category', 'kmbkle_save_category_nonce' ); ?>
+						<input type="hidden" name="category_id" value="<?php echo esc_attr( (string) ( $editing ? $editing->id : 0 ) ); ?>" />
+
+						<div class="kmbkle-field">
+							<label for="kmbkle_cat_name"><?php esc_html_e( 'Category Name', 'kmbk-license-engine' ); ?> *</label>
+							<input type="text" id="kmbkle_cat_name" name="cat_name" value="<?php echo esc_attr( $editing ? $editing->name : '' ); ?>" placeholder="<?php esc_attr_e( 'e.g. WordPress Plugins', 'kmbk-license-engine' ); ?>" required />
+						</div>
+
+						<div class="kmbkle-field-row">
+							<div class="kmbkle-field">
+								<label for="kmbkle_cat_slug"><?php esc_html_e( 'Slug', 'kmbk-license-engine' ); ?></label>
+								<input type="text" id="kmbkle_cat_slug" name="cat_slug" value="<?php echo esc_attr( $editing ? $editing->slug : '' ); ?>" placeholder="<?php esc_attr_e( 'auto-generated', 'kmbk-license-engine' ); ?>" />
+							</div>
+							<div class="kmbkle-field">
+								<label for="kmbkle_cat_color"><?php esc_html_e( 'Badge Color', 'kmbk-license-engine' ); ?></label>
+								<input type="color" id="kmbkle_cat_color" name="cat_color" value="<?php echo esc_attr( $editing ? $editing->color : '#4f46e5' ); ?>" style="height:38px;padding:2px 4px;width:100%;" />
+							</div>
+							<div class="kmbkle-field">
+								<label for="kmbkle_cat_sort"><?php esc_html_e( 'Sort Order', 'kmbk-license-engine' ); ?></label>
+								<input type="number" id="kmbkle_cat_sort" name="cat_sort_order" value="<?php echo esc_attr( (string) ( $editing ? $editing->sort_order : 0 ) ); ?>" />
+							</div>
+						</div>
+
+						<div class="kmbkle-field">
+							<label for="kmbkle_cat_desc"><?php esc_html_e( 'Description', 'kmbk-license-engine' ); ?></label>
+							<textarea id="kmbkle_cat_desc" name="cat_description" rows="2" placeholder="<?php esc_attr_e( 'Optional description...', 'kmbk-license-engine' ); ?>"><?php echo esc_textarea( $editing ? $editing->description : '' ); ?></textarea>
+						</div>
+
+						<div class="kmbkle-card-actions" style="display:flex;gap:8px;align-items:center;">
+							<button type="submit" class="kmbkle-btn kmbkle-btn-primary">
+								<?php echo $editing ? esc_html__( 'Update Category', 'kmbk-license-engine' ) : esc_html__( 'Create Category', 'kmbk-license-engine' ); ?>
+							</button>
+							<?php if ( $editing ) : ?>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&view=categories' ) ); ?>" class="kmbkle-btn kmbkle-btn-outline"><?php esc_html_e( 'Cancel', 'kmbk-license-engine' ); ?></a>
+							<?php endif; ?>
+						</div>
+					</form>
+				</section>
+
+				<section class="kmbkle-card">
+					<div class="kmbkle-card-head">
+						<span class="kmbkle-card-icon" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+						</span>
+						<div>
+							<h2><?php esc_html_e( 'Existing Categories', 'kmbk-license-engine' ); ?></h2>
+							<p class="kmbkle-card-desc"><?php esc_html_e( 'Deleting a category unassigns its products without deleting any products or licenses.', 'kmbk-license-engine' ); ?></p>
+						</div>
+					</div>
+
+					<table class="wp-list-table widefat fixed striped">
+						<thead>
+							<tr>
+								<th><?php esc_html_e( 'Category', 'kmbk-license-engine' ); ?></th>
+								<th><?php esc_html_e( 'Slug', 'kmbk-license-engine' ); ?></th>
+								<th style="width:80px;"><?php esc_html_e( 'Products', 'kmbk-license-engine' ); ?></th>
+								<th style="width:120px;"><?php esc_html_e( 'Actions', 'kmbk-license-engine' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php if ( empty( $all_cats ) ) : ?>
+								<tr><td colspan="4"><?php esc_html_e( 'No categories yet. Create your first category on the left.', 'kmbk-license-engine' ); ?></td></tr>
+							<?php else : ?>
+								<?php foreach ( $all_cats as $cat ) : ?>
+									<?php $cnt = (int) ( $counts[ (int) $cat->id ] ?? 0 ); ?>
+									<tr>
+										<td>
+											<span class="kmbkle-badge" style="background:<?php echo esc_attr( $cat->color ); ?>1a;color:<?php echo esc_attr( $cat->color ); ?>;border:1px solid <?php echo esc_attr( $cat->color ); ?>40;">
+												<?php echo esc_html( $cat->name ); ?>
+											</span>
+											<?php if ( '' !== $cat->description ) : ?>
+												<div class="kmbkle-muted" style="font-size:11px;margin-top:3px;"><?php echo esc_html( $cat->description ); ?></div>
+											<?php endif; ?>
+										</td>
+										<td><code><?php echo esc_html( $cat->slug ); ?></code></td>
+										<td>
+											<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&category_id=' . $cat->id ) ); ?>">
+												<?php echo esc_html( (string) $cnt ); ?>
+											</a>
+										</td>
+										<td>
+											<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&view=categories&edit_category=' . $cat->id ) ); ?>"><?php esc_html_e( 'Edit', 'kmbk-license-engine' ); ?></a> |
+											<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=kmbk-license-engine-products&action=delete_category&category_id=' . $cat->id ), 'kmbkle_delete_category_' . $cat->id ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Delete this category? Products in it will become uncategorized.', 'kmbk-license-engine' ) ); ?>');" style="color:#b91c1c;"><?php esc_html_e( 'Delete', 'kmbk-license-engine' ); ?></a>
+										</td>
+									</tr>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</tbody>
+					</table>
+				</section>
+			</div>
+		</div>
+		<?php
+	}
+
 	private function render_form( ?object $p ): void {
 		$default_prefix = strtoupper( (string) kmbk_license_engine()->get_setting( 'key_prefix', 'KMBK' ) ) ?: 'KMBK';
 		$pub_key        = CryptoSigner::get_public_key();
 		$ptype          = $p ? (string) $p->product_type : 'plugin';
+		$all_cats       = $this->categories->all();
+		$selected_cat   = $p ? (int) $p->category_id : 0;
 		?>
 		<div class="wrap kmbkle-admin-wrap">
 			<?php AdminMenu::render_header( $p ? __( 'Edit Product', 'kmbk-license-engine' ) : __( 'Add New Product', 'kmbk-license-engine' ) ); ?>
@@ -313,6 +564,20 @@ class ProductsPage {
 					<tr>
 						<th><label for="kmbkle_name"><?php esc_html_e( 'Product Name', 'kmbk-license-engine' ); ?> *</label></th>
 						<td><input type="text" id="kmbkle_name" name="name" class="regular-text" value="<?php echo esc_attr( $p ? $p->name : '' ); ?>" placeholder="<?php esc_attr_e( 'My Plugin Pro', 'kmbk-license-engine' ); ?>" required /></td>
+					</tr>
+					<tr>
+						<th><label for="kmbkle_category_id"><?php esc_html_e( 'Category', 'kmbk-license-engine' ); ?></label></th>
+						<td>
+							<select id="kmbkle_category_id" name="category_id" class="regular-text">
+								<option value="0"><?php esc_html_e( '— Uncategorized —', 'kmbk-license-engine' ); ?></option>
+								<?php foreach ( $all_cats as $cat ) : ?>
+									<option value="<?php echo esc_attr( (string) $cat->id ); ?>" <?php selected( $selected_cat, (int) $cat->id ); ?>>
+										<?php echo esc_html( $cat->name ); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=kmbk-license-engine-products&view=categories' ) ); ?>" style="margin-left:8px;"><?php esc_html_e( 'Manage Categories', 'kmbk-license-engine' ); ?> &rarr;</a>
+						</td>
 					</tr>
 					<tr>
 						<th><label for="kmbkle_slug"><?php esc_html_e( 'Product Slug & Type', 'kmbk-license-engine' ); ?></label></th>

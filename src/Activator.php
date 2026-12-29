@@ -44,6 +44,9 @@ final class Activator {
 		if ( $prune_ts ) {
 			wp_unschedule_event( $prune_ts, 'kmbkle_prune_api_logs' );
 		}
+		if ( class_exists( 'KMBK_Telemetry_Client' ) ) {
+			\KMBK_Telemetry_Client::deactivate( 'kmbk-license-server' );
+		}
 		flush_rewrite_rules();
 	}
 

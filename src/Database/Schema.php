@@ -22,6 +22,7 @@ final class Schema {
 		$charset = $wpdb->get_charset_collate();
 
 		$products    = $wpdb->prefix . 'kmbkle_products';
+		$categories  = $wpdb->prefix . 'kmbkle_categories';
 		$licenses    = $wpdb->prefix . 'kmbkle_licenses';
 		$activations = $wpdb->prefix . 'kmbkle_activations';
 		$logs        = $wpdb->prefix . 'kmbkle_logs';
@@ -33,6 +34,7 @@ final class Schema {
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			slug varchar(100) NOT NULL,
 			name varchar(190) NOT NULL,
+			category_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			product_type varchar(20) NOT NULL DEFAULT 'plugin',
 			bundle_products longtext NULL,
 			key_prefix varchar(20) NOT NULL DEFAULT 'KMBK',
@@ -63,8 +65,23 @@ final class Schema {
 			updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
 			UNIQUE KEY slug (slug),
+			KEY category_id (category_id),
 			KEY wc_product_id (wc_product_id),
 			KEY product_type (product_type)
+		) {$charset};";
+
+		$sql_categories = "CREATE TABLE {$categories} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			slug varchar(100) NOT NULL,
+			name varchar(190) NOT NULL,
+			description text NULL,
+			color varchar(20) NOT NULL DEFAULT '#4f46e5',
+			sort_order int(11) NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY slug (slug),
+			KEY sort_order (sort_order)
 		) {$charset};";
 
 		$sql_licenses = "CREATE TABLE {$licenses} (
@@ -198,6 +215,7 @@ final class Schema {
 		) {$charset};";
 
 		dbDelta( $sql_products );
+		dbDelta( $sql_categories );
 		dbDelta( $sql_licenses );
 		dbDelta( $sql_activations );
 		dbDelta( $sql_logs );

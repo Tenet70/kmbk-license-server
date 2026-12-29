@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace KMBKLicenseEngine\Admin;
 
 use KMBKLicenseEngine\Database\ActivationRepository;
+use KMBKLicenseEngine\Database\CategoryRepository;
 use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
 use KMBKLicenseEngine\Database\TelemetryRepository;
@@ -32,11 +33,13 @@ class AdminMenu {
 		LicenseRepository $licenses,
 		ActivationRepository $activations,
 		LicenseMailer $mailer,
-		?TelemetryRepository $telemetry = null
+		?TelemetryRepository $telemetry = null,
+		?CategoryRepository $categories = null
 	) {
 		$telemetry            = $telemetry ?? new TelemetryRepository();
+		$categories           = $categories ?? new CategoryRepository();
 		$this->dashboard      = new DashboardPage( $products, $licenses, $activations );
-		$this->products_page  = new ProductsPage( $products );
+		$this->products_page  = new ProductsPage( $products, $categories );
 		$this->licenses_page  = new LicensesPage( $products, $licenses, $activations, $mailer );
 		$this->telemetry_page = new TelemetryPage( $products, $telemetry );
 		$this->settings_page  = new SettingsPage();
