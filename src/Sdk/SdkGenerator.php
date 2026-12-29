@@ -67,7 +67,7 @@ final class SdkGenerator {
 
 		$slug             = sanitize_title( (string) ( $product->slug ?? 'product' ) );
 		$name             = (string) ( $product->name ?? $slug );
-		$type             = 'theme' === (string) ( $product->product_type ?? 'plugin' ) ? 'theme' : 'plugin';
+		$type             = ( 'wp_theme' === (string) ( $product->behavior_mode ?? '' ) || 'theme' === (string) ( $product->product_type ?? 'plugin' ) ) ? 'theme' : 'plugin';
 		$fallback_version = ! empty( $product->latest_version ) ? (string) $product->latest_version : '1.0.0';
 		$namespace        = self::derive_namespace( $slug );
 		$server_url       = trailingslashit( esc_url_raw( home_url( '/' ) ) );

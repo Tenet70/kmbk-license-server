@@ -13,6 +13,7 @@ use KMBKLicenseEngine\Database\ActivationRepository;
 use KMBKLicenseEngine\Database\CategoryRepository;
 use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
+use KMBKLicenseEngine\Database\ProductTypeRepository;
 use KMBKLicenseEngine\Database\TelemetryRepository;
 use KMBKLicenseEngine\Emails\LicenseMailer;
 
@@ -34,12 +35,14 @@ class AdminMenu {
 		ActivationRepository $activations,
 		LicenseMailer $mailer,
 		?TelemetryRepository $telemetry = null,
-		?CategoryRepository $categories = null
+		?CategoryRepository $categories = null,
+		?ProductTypeRepository $product_types = null
 	) {
 		$telemetry            = $telemetry ?? new TelemetryRepository();
 		$categories           = $categories ?? new CategoryRepository();
+		$product_types        = $product_types ?? new ProductTypeRepository();
 		$this->dashboard      = new DashboardPage( $products, $licenses, $activations );
-		$this->products_page  = new ProductsPage( $products, $categories );
+		$this->products_page  = new ProductsPage( $products, $categories, $product_types );
 		$this->licenses_page  = new LicensesPage( $products, $licenses, $activations, $mailer );
 		$this->telemetry_page = new TelemetryPage( $products, $telemetry );
 		$this->settings_page  = new SettingsPage();

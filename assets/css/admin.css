@@ -855,12 +855,67 @@
 .kmbkle-admin-wrap[data-theme="dark"] input[type="password"],
 .kmbkle-admin-wrap[data-theme="dark"] input[type="number"],
 .kmbkle-admin-wrap[data-theme="dark"] input[type="url"],
+.kmbkle-admin-wrap[data-theme="dark"] input[type="color"],
 .kmbkle-admin-wrap[data-theme="dark"] select,
 .kmbkle-admin-wrap[data-theme="dark"] textarea,
 .kmbkle-admin-wrap[data-theme="dark"] .kmbkle-key-box {
 	background: #0b1120;
 	border-color: #334155;
 	color: #f8fafc;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] input[type="checkbox"],
+.kmbkle-admin-wrap[data-theme="dark"] input[type="radio"] {
+	background-color: #0b1120;
+	border-color: #475569;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .kmbkle-panel {
+	background: #1e293b;
+	border-color: #334155;
+	color: #e2e8f0;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .form-table th,
+.kmbkle-admin-wrap[data-theme="dark"] .form-table th label {
+	color: #f8fafc;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .form-table td,
+.kmbkle-admin-wrap[data-theme="dark"] .form-table td label,
+.kmbkle-admin-wrap[data-theme="dark"] .form-table td fieldset,
+.kmbkle-admin-wrap[data-theme="dark"] .form-table td strong {
+	color: #e2e8f0;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .form-table td p.description,
+.kmbkle-admin-wrap[data-theme="dark"] .kmbkle-panel .description,
+.kmbkle-admin-wrap[data-theme="dark"] .description {
+	color: #94a3b8;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .kmbkle-required {
+	color: #fb7185;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .kmbkle-badge {
+	background: rgba(99, 102, 241, 0.16);
+	border-color: rgba(99, 102, 241, 0.35);
+	color: #c7d2fe;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] .kmbkle-code-block {
+	background: #0b1120;
+	border: 1px solid #334155;
+	color: #e2e8f0;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] a:not(.button):not(.kmbkle-btn):not(.kmbkle-nav-link):not(.kmbkle-tab) {
+	color: #818cf8;
+}
+
+.kmbkle-admin-wrap[data-theme="dark"] a:not(.button):not(.kmbkle-btn):not(.kmbkle-nav-link):not(.kmbkle-tab):hover {
+	color: #a5b4fc;
 }
 
 .kmbkle-admin-wrap[data-theme="dark"] .kmbkle-sticky-savebar {

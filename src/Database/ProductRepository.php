@@ -369,10 +369,12 @@ class ProductRepository {
 
 		$slug = sanitize_title( (string) ( ! empty( $data['slug'] ) ? $data['slug'] : ( $existing ? $existing->slug : $name ) ) );
 
-		$allowed_types = array( 'plugin', 'theme', 'app', 'bundle' );
+		$types_repo    = function_exists( 'kmbk_license_engine' ) && isset( kmbk_license_engine()->product_types )
+			? kmbk_license_engine()->product_types
+			: new ProductTypeRepository();
 		$product_type  = sanitize_key( (string) ( $data['product_type'] ?? ( $existing ? $existing->product_type : 'plugin' ) ) );
-		if ( ! in_array( $product_type, $allowed_types, true ) ) {
-			$product_type = 'plugin';
+		if ( '' === $product_type || ! $types_repo->exists( $product_type ) ) {
+			$product_type = $existing && $types_repo->exists( (string) $existing->product_type ) ? (string) $existing->product_type : 'plugin';
 		}
 
 		$entitlements = array();
@@ -452,7 +454,11 @@ class ProductRepository {
 		$row->default_validity_days = (int) $row->default_validity_days;
 		$row->trial_days            = (int) ( $row->trial_days ?? 0 );
 		$row->wc_product_id         = (int) $row->wc_product_id;
+		$types_repo                 = function_exists( 'kmbk_license_engine' ) && isset( kmbk_license_engine()->product_types )
+			? kmbk_license_engine()->product_types
+			: new ProductTypeRepository();
 		$row->product_type          = (string) ( $row->product_type ?? 'plugin' ) ?: 'plugin';
+		$row->behavior_mode         = $types_repo->resolve_behavior_mode( $row->product_type );
 		$row->key_format            = (string) ( $row->key_format ?? '' );
 		$row->description           = (string) ( $row->description ?? '' );
 		$row->upgrade_notice        = (string) ( $row->upgrade_notice ?? '' );

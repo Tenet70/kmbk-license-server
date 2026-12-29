@@ -35,7 +35,7 @@ final class Schema {
 			slug varchar(100) NOT NULL,
 			name varchar(190) NOT NULL,
 			category_id bigint(20) unsigned NOT NULL DEFAULT 0,
-			product_type varchar(20) NOT NULL DEFAULT 'plugin',
+			product_type varchar(60) NOT NULL DEFAULT 'plugin',
 			bundle_products longtext NULL,
 			key_prefix varchar(20) NOT NULL DEFAULT 'KMBK',
 			key_format varchar(60) NOT NULL DEFAULT '',

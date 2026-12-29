@@ -35,6 +35,7 @@ foreach ( $kmbk_license_engine_tables as $kmbk_license_engine_table ) {
 }
 
 delete_option( 'kmbk_license_engine_settings' );
+delete_option( 'kmbk_license_engine_product_types' );
 delete_option( 'kmbk_license_engine_signing_keys' );
 delete_option( 'kmbk_license_engine_outbound_webhooks' );
 delete_option( 'kmbk_license_engine_github_configs' );

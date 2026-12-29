@@ -16,6 +16,7 @@ use KMBKLicenseEngine\Database\ActivationRepository;
 use KMBKLicenseEngine\Database\CategoryRepository;
 use KMBKLicenseEngine\Database\LicenseRepository;
 use KMBKLicenseEngine\Database\ProductRepository;
+use KMBKLicenseEngine\Database\ProductTypeRepository;
 use KMBKLicenseEngine\Database\ReleaseRepository;
 use KMBKLicenseEngine\Database\Schema;
 use KMBKLicenseEngine\Database\TelemetryRepository;
@@ -33,6 +34,7 @@ final class Plugin {
 	private bool $booted             = false;
 
 	public ProductRepository $products;
+	public ProductTypeRepository $product_types;
 	public CategoryRepository $categories;
 	public LicenseRepository $licenses;
 	public ActivationRepository $activations;
@@ -62,6 +64,7 @@ final class Plugin {
 		}
 
 		$this->products      = new ProductRepository();
+		$this->product_types = new ProductTypeRepository();
 		$this->categories    = new CategoryRepository();
 		$this->licenses      = new LicenseRepository();
 		$this->activations   = new ActivationRepository();
@@ -154,6 +157,7 @@ final class Plugin {
 			'product'          => $product->slug,
 			'product_name'     => $product->name,
 			'product_type'     => $product->product_type,
+			'behavior_mode'    => $product->behavior_mode ?? 'standard_app',
 			'covered_products' => $covered,
 			'tier'             => $tier,
 			'entitlements'     => $ents,
