@@ -3,7 +3,7 @@
  * Unified, Namespaced Per-Product SDK (.zip) Generator.
  *
  * Generates a self-contained, zero-collision PHP SDK archive for any product
- * in KMBK License Engine with selectable License/Updater and Telemetry modules.
+ * in KMBK License Server with selectable License/Updater and Telemetry modules.
  *
  * @package KMBKLicenseEngine\Sdk
  */
@@ -392,9 +392,9 @@ PHP;
 		return <<<PHP
 <?php
 /**
- * KMBK License Engine Pre-Configured SDK Loader for "{$name}".
+ * KMBK License Server Pre-Configured SDK Loader for "{$name}".
  *
- * Generated automatically by KMBK License Engine.
+ * Generated automatically by KMBK License Server.
  * Namespace: {$ns}
  *
  * @package {$ns}

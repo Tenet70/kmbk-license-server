@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Admin Telemetry Page.
+ * KMBK License Server Admin Telemetry Page.
  *
  * Displays privacy-first, opt-in bStats-style active install counts and
  * Plugin / PHP (major.minor) / WordPress version breakdowns, plus a
@@ -127,7 +127,7 @@ class TelemetryPage {
 			/**
 			 * Fires after the core telemetry breakdown charts.
 			 *
-			 * KMBK License Engine Pro uses this hook to render custom metric charts,
+			 * KMBK License Server Pro uses this hook to render custom metric charts,
 			 * historical 30/90/365-day snapshots, deactivation reason logs, and CSV/JSON export.
 			 *
 			 * @param string               $selected_slug Currently filtered product slug (empty = all).

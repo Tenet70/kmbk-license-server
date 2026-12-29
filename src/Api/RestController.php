@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Core REST API Controller.
+ * KMBK License Server Core REST API Controller.
  *
  * Public client endpoints (rate-limited):
  *   POST     /wp-json/kmbk-license-engine/v1/activate

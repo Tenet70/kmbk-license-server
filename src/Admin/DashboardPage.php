@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Admin Dashboard Page.
+ * KMBK License Server Admin Dashboard Page.
  *
  * @package KMBKLicenseEngine\Admin
  */
@@ -123,7 +123,7 @@ class DashboardPage {
 								<?php endforeach; ?>
 								<?php
 								/**
-								 * Allow KMBK License Engine Pro to list Pro REST endpoints (/update-check, /download, CRUD API, webhooks).
+								 * Allow KMBK License Server Pro to list Pro REST endpoints (/update-check, /download, CRUD API, webhooks).
 								 */
 								do_action( 'kmbk_license_engine_dashboard_api_rows', $api_base );
 								?>

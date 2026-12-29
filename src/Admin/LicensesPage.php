@@ -172,7 +172,7 @@ class LicensesPage {
 			}
 		}
 
-		// Generate single license key (or bulk up to 100 when KMBK License Engine Pro bulk_api is active).
+		// Generate single license key (or bulk up to 100 when KMBK License Server Pro bulk_api is active).
 		if ( ! empty( $_POST['kmbkle_generate_nonce'] ) ) {
 			if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kmbkle_generate_nonce'] ) ), 'kmbkle_generate_license' ) ) {
 				$max_qty       = max( 1, (int) apply_filters( 'kmbk_license_engine_max_bulk_quantity', 1 ) );
@@ -292,7 +292,7 @@ class LicensesPage {
 				</div>
 
 				<?php if ( empty( $products ) ) : ?>
-					<p style="margin-top:12px;"><?php esc_html_e( 'Create a product first under KMBK License Engine → Products before generating keys.', 'kmbk-license-engine' ); ?></p>
+					<p style="margin-top:12px;"><?php esc_html_e( 'Create a product first under KMBK License Server → Products before generating keys.', 'kmbk-license-engine' ); ?></p>
 				<?php else : ?>
 					<form method="post" class="kmbkle-inline-form" style="margin-top:14px;">
 						<?php wp_nonce_field( 'kmbkle_generate_license', 'kmbkle_generate_nonce' ); ?>

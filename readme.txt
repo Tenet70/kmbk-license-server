@@ -1,4 +1,4 @@
-=== KMBK License Engine — Self-Hosted License Server ===
+=== KMBK License Server ===
 Contributors: tenet70
 Tags: licensing, license manager, license server, software licensing, rest api
 Requires at least: 6.2
@@ -27,12 +27,12 @@ Run your own software licensing server directly on any standard PHP hosting setu
 
 1. Upload the `kmbk-license-engine` folder to `/wp-content/plugins/` or upload `kmbk-license-engine.zip` via **Plugins -> Add New -> Upload Plugin**.
 2. Activate the plugin through the **Plugins** menu.
-3. Go to **KMBK License Engine -> Products -> Add New Product** and configure your product, key format, and feature flags.
+3. Go to **KMBK License Server -> Products -> Add New Product** and configure your product, key format, and feature flags.
 4. Click **Download WP SDK (`KMBKLicenseEngineClient.php`)** on **Dashboard** or **Products -> Edit** and drop it into your plugin or theme (or download `KMBKLicenseClientStandalone.php` for custom PHP apps).
 
 == Privacy & Telemetry ==
 
-KMBK License Engine is a self-hosted license and telemetry server. The plugin itself does **not** send any telemetry data to external servers.
+KMBK License Server is a self-hosted license and telemetry server. The plugin itself does **not** send any telemetry data to external servers.
 
 For developers who embed the included drop-in `KMBK_Telemetry_Client` SDK (`includes/sdk/class-kmbk-telemetry-client.php`) in their own plugins, telemetry is **strictly disabled by default** on fresh installs and updates. No telemetry HTTP requests are sent unless a site administrator explicitly opts in via the dismissible admin notice or settings checkbox, and opting back out immediately clears the scheduled weekly cron event and stops all transmissions.
 
@@ -75,4 +75,4 @@ For more information, see the privacy policy at https://kmbk.ca/privacy-policy/.
 * Added opt-in deactivation feedback endpoint (`POST /feedback`), WP-CLI commands (`wp kmbk-license`), trusted proxy IP header support, unified WordPress plugin/theme SDK, and zero-dependency standalone PHP SDK.
 
 = 1.0.0 =
-* Initial release of KMBK License Engine.
+* Initial release of KMBK License Server.

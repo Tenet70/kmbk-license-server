@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine WP Admin Menu, Assets & Branded Banner.
+ * KMBK License Server WP Admin Menu, Assets & Branded Banner.
  *
  * @package KMBKLicenseEngine\Admin
  */
@@ -60,8 +60,8 @@ class AdminMenu {
 
 	public function register_menus(): void {
 		add_menu_page(
-			__( 'KMBK License Engine Licensing', 'kmbk-license-engine' ),
-			__( 'KMBK License Engine', 'kmbk-license-engine' ),
+			__( 'KMBK License Server', 'kmbk-license-engine' ),
+			__( 'KMBK License Server', 'kmbk-license-engine' ),
 			'manage_options',
 			'kmbk-license-engine',
 			array( $this->dashboard, 'render' ),
@@ -75,7 +75,7 @@ class AdminMenu {
 		add_submenu_page( 'kmbk-license-engine', __( 'Telemetry', 'kmbk-license-engine' ), __( 'Telemetry', 'kmbk-license-engine' ), 'manage_options', 'kmbk-license-engine-telemetry', array( $this->telemetry_page, 'render' ) );
 
 		/**
-		 * Allow KMBK License Engine Pro and extensions to register additional submenus (e.g., API Logs).
+		 * Allow KMBK License Server Pro and extensions to register additional submenus (e.g., API Logs).
 		 */
 		do_action( 'kmbk_license_engine_register_submenus', $this );
 
@@ -83,7 +83,7 @@ class AdminMenu {
 	}
 
 	/**
-	 * Render sleek KMBK License Engine header banner across plugin admin pages.
+	 * Render sleek KMBK License Server header banner across plugin admin pages.
 	 */
 	public static function render_header( string $title, string $subtitle = '' ): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -125,7 +125,7 @@ class AdminMenu {
 					</div>
 				</div>
 				<div class="kmbkle-topbar-right">
-					<nav class="kmbkle-nav" aria-label="<?php esc_attr_e( 'KMBK License Engine Navigation', 'kmbk-license-engine' ); ?>">
+					<nav class="kmbkle-nav" aria-label="<?php esc_attr_e( 'KMBK License Server Navigation', 'kmbk-license-engine' ); ?>">
 						<?php foreach ( $nav as $slug => $label ) : ?>
 							<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $slug ) ); ?>" class="kmbkle-nav-link <?php echo $current === $slug ? 'is-active' : ''; ?>">
 								<?php echo esc_html( $label ); ?>

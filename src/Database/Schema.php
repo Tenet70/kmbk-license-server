@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Database Schema (7 custom tables via dbDelta).
+ * KMBK License Server Database Schema (7 custom tables via dbDelta).
  *
  * @package KMBKLicenseEngine\Database
  */

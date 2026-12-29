@@ -1,5 +1,5 @@
 /**
- * KMBK License Engine Admin Interactions (copy keys, merge tags, toast auto-hide).
+ * KMBK License Server Admin Interactions (copy keys, merge tags, toast auto-hide).
  */
 (function () {
 	'use strict';

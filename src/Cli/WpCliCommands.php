@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI Commands for KMBK License Engine (`wp kmbk-license ...`).
+ * WP-CLI Commands for KMBK License Server (`wp kmbk-license ...`).
  *
  * Subcommands:
  *   wp kmbk-license list [--product=<slug>] [--status=<status>] [--format=table|csv|json]

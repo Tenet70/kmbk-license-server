@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Tabbed Settings Page.
+ * KMBK License Server Tabbed Settings Page.
  *
  * Provides the "General, Security & Emails" tab (key defaults, staging exemptions,
  * domain/IP blocklist, Ed25519 signing keys, delivery & expiry reminder emails),
@@ -118,7 +118,7 @@ class SettingsPage {
 		);
 
 		/**
-		 * Allow KMBK License Engine Pro and extensions to register additional settings tabs.
+		 * Allow KMBK License Server Pro and extensions to register additional settings tabs.
 		 *
 		 * @param array<string, string> $tabs Tab slug => label.
 		 */
@@ -140,7 +140,7 @@ class SettingsPage {
 		<div class="wrap kmbkle-admin-wrap kmbkle-admin">
 			<?php
 			AdminMenu::render_header(
-				__( 'KMBK License Engine', 'kmbk-license-engine' ),
+				__( 'KMBK License Server', 'kmbk-license-engine' ),
 				__( 'Configure license defaults, staging domain exemptions, blocklists, cryptographic signing, and delivery/reminder emails.', 'kmbk-license-engine' )
 			);
 			?>
@@ -184,7 +184,7 @@ class SettingsPage {
 					/**
 					 * Render custom settings tab content (e.g., Pro Integrations, Portal & API, License).
 					 *
-					 * @param array<string, mixed> $s Current KMBK License Engine settings array.
+					 * @param array<string, mixed> $s Current KMBK License Server settings array.
 					 */
 					do_action( 'kmbk_license_engine_render_settings_tab_' . $active_tab, $s );
 					?>
@@ -474,7 +474,7 @@ class SettingsPage {
 						<div class="kmbkle-toggle-row">
 							<div>
 								<strong><?php esc_html_e( 'Delete All Data on Uninstall', 'kmbk-license-engine' ); ?></strong>
-								<span class="kmbkle-muted"><?php esc_html_e( 'Drop all KMBK License Engine database tables and settings when uninstalled.', 'kmbk-license-engine' ); ?></span>
+								<span class="kmbkle-muted"><?php esc_html_e( 'Drop all KMBK License Server database tables and settings when uninstalled.', 'kmbk-license-engine' ); ?></span>
 							</div>
 							<label class="kmbkle-switch kmbkle-switch--danger">
 								<input type="checkbox" name="delete_data_on_uninstall" value="1" <?php checked( ! empty( $s['delete_data_on_uninstall'] ) ); ?> />

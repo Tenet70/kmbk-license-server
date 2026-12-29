@@ -1,6 +1,6 @@
 <?php
 /**
- * Zero-dependency PSR-4 autoloader for KMBK License Engine.
+ * Zero-dependency PSR-4 autoloader for KMBK License Server.
  *
  * @package KMBKLicenseEngine
  */

@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Standalone PHP Client SDK (Zero WordPress Dependencies).
+ * KMBK License Server Standalone PHP Client SDK (Zero WordPress Dependencies).
  *
  * Drop this single file into any custom PHP application, Laravel/Symfony app, or CLI tool:
  *
@@ -11,7 +11,7 @@
  *       'domain'     => 'app.customer.com',
  *       'version'    => '1.0.0',
  *       'cache_file' => __DIR__ . '/.kmbk-license.json',
- *       'public_key' => '', // optional Ed25519 public key from KMBK License Engine Settings
+ *       'public_key' => '', // optional Ed25519 public key from KMBK License Server Settings
  *   ) );
  *
  *   $client->activate( 'KMBK-XXXX-XXXX-XXXX-XXXX' );

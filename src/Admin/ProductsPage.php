@@ -173,7 +173,7 @@ class ProductsPage {
 		if ( ! is_wp_error( $result ) && $product_id > 0 ) {
 			/**
 			 * Fired after a product is created or updated in WP Admin.
-			 * KMBK License Engine Pro hooks here to process uploaded .zip release files & GitHub sync config.
+			 * KMBK License Server Pro hooks here to process uploaded .zip release files & GitHub sync config.
 			 *
 			 * @param int                  $product_id Saved product ID.
 			 * @param array<string, mixed> $data       Sanitized product payload.
@@ -374,7 +374,7 @@ class ProductsPage {
 					</tr>
 					<?php
 					/**
-					 * Allow KMBK License Engine Pro to render protected .zip Release, History, Compatibility,
+					 * Allow KMBK License Server Pro to render protected .zip Release, History, Compatibility,
 					 * Icons/Banners, GitHub Sync, and WooCommerce Variation / Stripe Tier Mapping fields.
 					 *
 					 * @param object|null $p Product object when editing, or null for new product.

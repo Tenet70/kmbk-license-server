@@ -1,4 +1,4 @@
-# KMBK License Engine — Self-Hosted License Server
+# KMBK License Server
 
 Run your own full-featured software licensing server directly on any standard **cPanel / PHP WordPress site** — no FOSSBilling, no Docker containers, and no recurring third-party licensing fees. Works for WordPress plugins, themes, all-access bundles, and custom PHP applications.
 
@@ -20,7 +20,7 @@ Run your own full-featured software licensing server directly on any standard **
   - [`sdk/KMBKLicenseEngineClient.php.txt`](sdk/KMBKLicenseEngineClient.php.txt) (downloads as `KMBKLicenseEngineClient.php` from **Dashboard** or **Products**): Supports both **Plugins and Themes**, native WordPress Auto-Updates (`no_update`), fresh signed URL refresh & SHA-256 verification on `upgrader_pre_download`, Ed25519 signature verification, `start_trial()`, and opt-in deactivation feedback modal (`enable_deactivation_feedback()`).
   - [`sdk/KMBKLicenseClientStandalone.php.txt`](sdk/KMBKLicenseClientStandalone.php.txt) (downloads as `KMBKLicenseClientStandalone.php`): Zero-WordPress-dependency PHP client with JSON file cache, 72h offline grace, and Ed25519 verification.
 
-## Extend with KMBK License Engine Pro (`kmbk-license-engine-pro` v1.2.0)
+## Extend with KMBK License Server Pro (`kmbk-license-engine-pro` v1.2.0)
 
 - **Protected `.zip` & S3 / Cloudflare R2 Auto-Update Server:** Serve 1-click plugin & theme updates with Beta/Pre-release channels, version history rollbacks, SHA-256 checksums, rich WP modal icons/banners/upgrade notices, Nginx guidance, and optional SigV4 S3/R2 pre-signed URL offload.
 - **GitHub Release Sync (Stable & Beta):** Sync public or private GitHub Releases (including optional prereleases into Beta channel) via webhook, WP-Cron, or manual Sync Now.

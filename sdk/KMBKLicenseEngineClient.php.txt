@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Unified Drop-In Client SDK for WordPress Plugins & Themes.
+ * KMBK License Server Unified Drop-In Client SDK for WordPress Plugins & Themes.
  *
  * Features:
  *  - License activation, deactivation, verification (12h cache + 72h offline grace).
@@ -844,7 +844,7 @@ class KMBKLicenseEngineClient {
 	}
 
 	/**
-	 * Fetch update info from KMBK License Engine server (cached 6 hours).
+	 * Fetch update info from KMBK License Server server (cached 6 hours).
 	 *
 	 * @return array<string, mixed>|null
 	 */

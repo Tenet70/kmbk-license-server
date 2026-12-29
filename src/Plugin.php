@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Service Container & Bootstrapper.
+ * KMBK License Server Service Container & Bootstrapper.
  *
  * @package KMBKLicenseEngine
  */
@@ -92,7 +92,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Whether KMBK License Engine Pro add-on is installed and holding an active license.
+	 * Whether KMBK License Server Pro add-on is installed and holding an active license.
 	 */
 	public function is_pro(): bool {
 		return (bool) apply_filters( 'kmbk_license_engine_is_pro_active', false );

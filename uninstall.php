@@ -1,6 +1,6 @@
 <?php
 /**
- * Optional clean uninstall for KMBK License Engine.
+ * Optional clean uninstall for KMBK License Server.
  *
  * @package KMBKLicenseEngine
  */
