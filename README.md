@@ -27,7 +27,7 @@ Run your own full-featured software licensing server directly on any standard **
 - **WooCommerce Variations, Subscriptions & My Account Tab:** Map WooCommerce Variable Products to per-tier seats/validity/entitlements, handle full WooCommerce Subscriptions lifecycles (renewal, on-hold, cancel, expire, plan switches), and embed a native **My Account → Licenses** tab.
 - **Outbound Webhooks:** HMAC-signed Outbound Webhooks (`license.*`, `release.published`) for CRMs/Zapier/Slack, plus full WooCommerce & WooCommerce Subscriptions lifecycle sync.
 - **Passwordless Magic-Link Customer Portal (`[kmbk_license_engine_portal]`):** Guest buyers sign in via 30-minute email magic link, copy keys, manage/pre-register domains, download rollbacks/betas/bundle plugins, and click Renew/Upgrade.
-- **Full Authenticated Admin CRUD REST API, CSV Import/Export, Analytics & Filtered Audit Logs:** Manage `/licenses`, `/products`, and `/activations` via API, import keys from EDD/Freemius/LMFWC CSVs, and track version adoption, PHP/WP telemetry, and deactivation feedback.
+- **Full Authenticated Admin CRUD REST API, CSV Import/Export, Telemetry & Filtered Audit Logs:** Manage `/licenses`, `/products`, and `/activations` via API, import keys from EDD/Freemius/LMFWC CSVs, and track version adoption, PHP/WP telemetry, and deactivation feedback.
 
 ## License
 
