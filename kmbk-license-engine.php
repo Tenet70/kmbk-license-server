@@ -3,15 +3,15 @@
  * Plugin Name:       KMBK License Engine — Self-Hosted License Server
  * Plugin URI:        https://github.com/Tenet70/kmbk-license-engine
  * Description:       Self-hosted software licensing server for WordPress plugins, themes, all-access bundles, and PHP apps with staging exemptions, Ed25519 signing, free trials, expiry reminder emails, WP-CLI, and unified MIT SDKs.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            KMBK License Engine
- * License:           GPL-2.0-or-later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * License:           Proprietary — All Rights Reserved
  * Text Domain:       kmbk-license-engine
  *
  * @package KMBKLicenseEngine
+ * Copyright:         (c) 2026 KMBK Services. All Rights Reserved.
  */
 
 declare(strict_types=1);
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KMBK_LICENSE_ENGINE_VERSION', '1.2.0' );
+define( 'KMBK_LICENSE_ENGINE_VERSION', '1.2.1' );
 define( 'KMBK_LICENSE_ENGINE_DB_VERSION', '1.2.0' );
 define( 'KMBK_LICENSE_ENGINE_FILE', __FILE__ );
 define( 'KMBK_LICENSE_ENGINE_PATH', plugin_dir_path( __FILE__ ) );

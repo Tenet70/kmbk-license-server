@@ -42,15 +42,12 @@ class DashboardPage {
 		$prod_sites     = $this->activations->count_all_active( false );
 		$staging_sites  = $this->activations->count_all_active( true );
 		$api_base       = rest_url( 'kmbk-license-engine/v1' );
-		$is_pro         = kmbk_license_engine()->is_pro();
 		?>
 		<div class="wrap kmbkle-admin-wrap">
 			<?php
 			AdminMenu::render_header(
-				$is_pro ? __( 'License & Update Server', 'kmbk-license-engine' ) : __( 'Software License Server', 'kmbk-license-engine' ),
-				$is_pro
-					? __( 'Self-hosted Free/Pro software licensing, subscriptions, and automatic WordPress update server.', 'kmbk-license-engine' )
-					: __( 'Self-hosted software licensing server for WordPress plugins, themes, bundles, and PHP apps.', 'kmbk-license-engine' )
+				__( 'Software License Server', 'kmbk-license-engine' ),
+				__( 'Self-hosted software licensing server for WordPress plugins, themes, bundles, and PHP apps.', 'kmbk-license-engine' )
 			);
 			?>
 
@@ -147,26 +144,9 @@ class DashboardPage {
 							</div>
 						</li>
 						<li><strong><?php esc_html_e( 'Issue, Renew & Monitor', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Manage keys in Admin or via WP-CLI (wp kmbk-license), with automated expiry reminder emails and staging domain exemptions.', 'kmbk-license-engine' ); ?></li>
-						<?php if ( $is_pro ) : ?>
-							<li><strong><?php esc_html_e( 'Automate Sales, Subscriptions & Updates', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Connect WooCommerce Variations/Subscriptions, Stripe/PayPal webhooks, S3/R2 release offload, GitHub stable/beta sync, Outbound Webhooks, and the Magic-Link Customer Portal.', 'kmbk-license-engine' ); ?></li>
-						<?php else : ?>
-							<li><strong><?php esc_html_e( 'Scale with KMBK License Engine Pro', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Add KMBK License Engine Pro for protected .zip / S3 / R2 auto-updates, Beta channels, WooCommerce Subscriptions & Variations, Stripe/PayPal lifecycle webhooks, Magic-Link Portal, Full CRUD REST API, Outbound Webhooks, Analytics, and Audit Logs.', 'kmbk-license-engine' ); ?></li>
-						<?php endif; ?>
 					</ol>
 				</div>
 			</div>
-
-			<?php if ( ! $is_pro && ! defined( 'KMBK_LICENSE_ENGINE_PRO_VERSION' ) ) : ?>
-				<div class="kmbkle-panel kmbkle-pro-callout" style="margin-top:20px;">
-					<h2><?php esc_html_e( 'Automate Sales, Subscriptions & Updates with KMBK License Engine Pro', 'kmbk-license-engine' ); ?></h2>
-					<ul class="kmbkle-pro-features">
-						<li><strong><?php esc_html_e( 'Protected .zip / S3 / Cloudflare R2 Auto-Update Server', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Serve 1-click plugin & theme updates with Beta channels, version history rollbacks, SHA-256 checksums, and GitHub Release Sync.', 'kmbk-license-engine' ); ?></li>
-						<li><strong><?php esc_html_e( 'WooCommerce Variations, Subscriptions & Stripe/PayPal Lifecycle Webhooks', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Auto-issue, renew, upgrade/switch, suspend, and revoke keys across the entire billing lifecycle.', 'kmbk-license-engine' ); ?></li>
-						<li><strong><?php esc_html_e( 'Passwordless Magic-Link Portal & WooCommerce My Account Tab', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Guest buyers manage keys, rollbacks, beta opt-in, and active domains without needing a WP account.', 'kmbk-license-engine' ); ?></li>
-						<li><strong><?php esc_html_e( 'Full Admin CRUD REST API, Outbound Webhooks, CSV Import/Export & Analytics', 'kmbk-license-engine' ); ?></strong> — <?php esc_html_e( 'Track version adoption, PHP/WP telemetry, deactivation feedback, and integrate with CRMs & billing systems.', 'kmbk-license-engine' ); ?></li>
-					</ul>
-				</div>
-			<?php endif; ?>
 
 			<?php do_action( 'kmbk_license_engine_dashboard_after_panels' ); ?>
 		</div>

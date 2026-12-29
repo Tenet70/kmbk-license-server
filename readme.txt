@@ -4,9 +4,9 @@ Tags: licensing, license manager, license server, software licensing, rest api
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
-License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Stable tag: 1.2.1
+License: Proprietary
+License URI: https://kmbk.ca/
 
 Self-hosted software licensing server for plugins, themes, bundles, and PHP apps with staging exemptions, Ed25519 signing, trials, and WP-CLI.
 
@@ -14,7 +14,7 @@ Self-hosted software licensing server for plugins, themes, bundles, and PHP apps
 
 Run your own software licensing server directly on any standard PHP hosting setup — no external containers and no recurring third-party licensing fees. Works for plugins, themes, all-access bundles, and custom PHP applications.
 
-= Free Core Features =
+= Features =
 
 * **Unlimited Products, Bundles, Licenses & Activations:** Manage plugins, themes, PHP apps, and all-access bundles with custom key formats, seat limits, expiration dates, and free trials.
 * **Staging & Local Domain Exemptions + Multisite:** Local and staging domains (`localhost`, `*.local`, `*.test`, `staging.*`, `*.wpengine.com`, `*.kinsta.cloud`, plus custom patterns) are automatically exempt from paid seats.
@@ -23,10 +23,6 @@ Run your own software licensing server directly on any standard PHP hosting setu
 * **Full Admin License Management, Expiry Reminders & WP-CLI:** Edit licenses in place, filter/paginate, run bulk actions, send automated renewal reminders (`30, 7, 0, -7` days), and manage keys via `wp kmbk-license`.
 * **MIT-Licensed Drop-In SDKs:** Download ready-to-use `KMBKLicenseEngineClient.php` (WordPress plugins/themes) and `KMBKLicenseClientStandalone.php` (standalone PHP apps) in one click from **Dashboard** or **Products** (stored as `sdk/*.php.txt` templates).
 
-= Extend with KMBK License Engine Pro =
-
-Install KMBK License Engine Pro for protected `.zip` & S3/Cloudflare R2 auto-updates, Beta channels & version history rollbacks, GitHub Release Sync, WooCommerce Variations/Subscriptions/My Account tab, hardened Stripe & PayPal lifecycle webhooks, Outbound Webhooks, Passwordless Magic-Link Customer Portal, full Admin CRUD REST API, CSV Import/Export, Analytics & Telemetry, and filtered Audit Logs.
-
 == Installation ==
 
 1. Upload the `kmbk-license-engine` folder to `/wp-content/plugins/` or upload `kmbk-license-engine.zip` via **Plugins -> Add New -> Upload Plugin**.
@@ -34,7 +30,29 @@ Install KMBK License Engine Pro for protected `.zip` & S3/Cloudflare R2 auto-upd
 3. Go to **KMBK License Engine -> Products -> Add New Product** and configure your product, key format, and feature flags.
 4. Click **Download WP SDK (`KMBKLicenseEngineClient.php`)** on **Dashboard** or **Products -> Edit** and drop it into your plugin or theme (or download `KMBKLicenseClientStandalone.php` for custom PHP apps).
 
+== Privacy & Telemetry ==
+
+KMBK License Engine is a self-hosted license and telemetry server. The plugin itself does **not** send any telemetry data to external servers.
+
+For developers who embed the included drop-in `KMBK_Telemetry_Client` SDK (`includes/sdk/class-kmbk-telemetry-client.php`) in their own plugins, telemetry is **strictly disabled by default** on fresh installs and updates. No telemetry HTTP requests are sent unless a site administrator explicitly opts in via the dismissible admin notice or settings checkbox, and opting back out immediately clears the scheduled weekly cron event and stops all transmissions.
+
+When explicitly enabled, the SDK sends a non-blocking `POST` request to the configured self-hosted endpoint (`/wp-json/kmbk-license/v1/telemetry`, e.g., `https://example.com/wp-json/kmbk-license/v1/telemetry`) containing only non-personal environment data:
+
+* `product_slug` — Product identifier slug
+* `site_hash` — One-way SHA-256 hash of `home_url()` (no raw URLs, IP addresses, emails, or user agents are collected)
+* `plugin_version` — Installed plugin version
+* `wp_version` — WordPress version
+* `php_version` — PHP version
+* `multisite` — Boolean indicating whether WordPress Multisite is active
+* `locale` — Site locale
+
+For more information, see the privacy policy at https://kmbk.ca/privacy-policy/.
+
 == Changelog ==
+
+= 1.2.0 =
+* Added self-hosted opt-in telemetry receiver (`POST /wp-json/kmbk-license/v1/telemetry`), Telemetry admin dashboard, and drop-in `KMBK_Telemetry_Client` SDK (`includes/sdk/class-kmbk-telemetry-client.php`) disabled by default.
+* Removed Pro upsell callouts and "Free Core" framing for WordPress.org Plugin Review compliance.
 
 = 1.1.2 =
 * Packaged client SDK templates as `sdk/*.php.txt` with 1-click `.php` download buttons in **Dashboard** and **Products** for full WordPress.org Plugin Check compliance.
@@ -54,4 +72,4 @@ Install KMBK License Engine Pro for protected `.zip` & S3/Cloudflare R2 auto-upd
 * Added opt-in deactivation feedback endpoint (`POST /feedback`), WP-CLI commands (`wp kmbk-license`), trusted proxy IP header support, unified WordPress plugin/theme SDK, and zero-dependency standalone PHP SDK.
 
 = 1.0.0 =
-* Initial release of KMBK License Engine Free Core.
+* Initial release of KMBK License Engine.

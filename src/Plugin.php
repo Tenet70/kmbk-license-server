@@ -1,6 +1,6 @@
 <?php
 /**
- * KMBK License Engine Service Container & Bootstrapper (Free Core).
+ * KMBK License Engine Service Container & Bootstrapper.
  *
  * @package KMBKLicenseEngine
  */

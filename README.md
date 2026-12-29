@@ -31,4 +31,4 @@ Run your own full-featured software licensing server directly on any standard **
 
 ## License
 
-KMBK License Engine Free is licensed under `GPL-2.0-or-later`. Both drop-in SDK templates ([`sdk/KMBKLicenseEngineClient.php.txt`](sdk/KMBKLicenseEngineClient.php.txt) and [`sdk/KMBKLicenseClientStandalone.php.txt`](sdk/KMBKLicenseClientStandalone.php.txt)) are additionally licensed under the **MIT License**.
+Proprietary software licensed exclusively by KMBK Services (https://kmbk.ca/). All rights reserved. See [LICENSE](LICENSE).

@@ -776,16 +776,6 @@
 	color: #78350f;
 }
 
-.kmbkle-admin-wrap .kmbkle-pro-callout {
-	border-left: 4px solid var(--kmbkle-accent);
-	background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-}
-
-.kmbkle-admin-wrap .kmbkle-pro-features {
-	margin: 10px 0 0 18px;
-	list-style: disc;
-}
-
 .kmbkle-admin-wrap .kmbkle-topbar-right {
 	display: flex;
 	align-items: center;
@@ -974,10 +964,6 @@
 .kmbkle-admin-wrap[data-theme="dark"] .kmbkle-nav-link.is-active {
 	border-color: rgba(99, 102, 241, 0.45);
 	color: #a5b4fc;
-}
-
-.kmbkle-admin-wrap[data-theme="dark"] .kmbkle-pro-callout {
-	background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
 }
 
 .kmbkle-admin-wrap .kmbkle-clear-logs-bar {

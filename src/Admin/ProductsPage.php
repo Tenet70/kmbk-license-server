@@ -352,13 +352,6 @@ class ProductsPage {
 					?>
 				</table>
 
-				<?php if ( ! kmbk_license_engine()->is_pro() ) : ?>
-					<p class="description" style="margin:8px 0 14px;padding:10px 14px;background:#f8fafc;border-left:3px solid #38bdf8;border-radius:4px;">
-						<strong><?php esc_html_e( 'KMBK License Engine Pro:', 'kmbk-license-engine' ); ?></strong>
-						<?php esc_html_e( 'Upload protected .zip releases (local or S3/R2), sync GitHub stable & beta releases, and map WooCommerce Product Variations or Stripe Price IDs on each product.', 'kmbk-license-engine' ); ?>
-					</p>
-				<?php endif; ?>
-
 				<?php submit_button( $p ? __( 'Save Product', 'kmbk-license-engine' ) : __( 'Create Product', 'kmbk-license-engine' ) ); ?>
 			</form>
 

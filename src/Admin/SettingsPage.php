@@ -2,9 +2,9 @@
 /**
  * KMBK License Engine Tabbed Settings Page.
  *
- * Free Core provides the "General, Security & Emails" tab (key defaults, staging exemptions,
- * domain/IP blocklist, Ed25519 signing keys, delivery & expiry reminder emails).
- * KMBK License Engine Pro registers Integrations, Portal & API, and License tabs via filters/actions.
+ * Provides the "General, Security & Emails" tab (key defaults, staging exemptions,
+ * domain/IP blocklist, Ed25519 signing keys, delivery & expiry reminder emails),
+ * and supports additional tabs registered by extensions via filters/actions.
  *
  * @package KMBKLicenseEngine\Admin
  */
@@ -35,7 +35,7 @@ class SettingsPage {
 			}
 		}
 
-		// Flexible manual API log clearing (available in both Free & Pro).
+		// Flexible manual API log clearing.
 		if ( ! empty( $_POST['kmbkle_clear_logs_nonce'] ) ) {
 			if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kmbkle_clear_logs_nonce'] ) ), 'kmbkle_clear_logs' ) ) {
 				$scope   = sanitize_key( (string) wp_unslash( $_POST['clear_scope'] ?? 'older_30d' ) );
@@ -141,9 +141,7 @@ class SettingsPage {
 			<?php
 			AdminMenu::render_header(
 				__( 'KMBK License Engine', 'kmbk-license-engine' ),
-				kmbk_license_engine()->is_pro()
-					? __( 'Configure license defaults, staging exemptions, cryptographic signing, checkout webhooks, S3/R2 offload, customer portal, and emails.', 'kmbk-license-engine' )
-					: __( 'Configure license defaults, staging domain exemptions, blocklists, cryptographic signing, and delivery/reminder emails.', 'kmbk-license-engine' )
+				__( 'Configure license defaults, staging domain exemptions, blocklists, cryptographic signing, and delivery/reminder emails.', 'kmbk-license-engine' )
 			);
 			?>
 
@@ -500,13 +498,6 @@ class SettingsPage {
 		<form method="post" id="kmbkle-clear-logs-form" style="display:none;">
 			<?php wp_nonce_field( 'kmbkle_clear_logs', 'kmbkle_clear_logs_nonce' ); ?>
 		</form>
-
-		<?php if ( ! kmbk_license_engine()->is_pro() && ! defined( 'KMBK_LICENSE_ENGINE_PRO_VERSION' ) ) : ?>
-			<div class="kmbkle-card kmbkle-pro-callout" style="margin-top:20px;">
-				<h3><?php esc_html_e( 'Need Checkout Automation, Subscriptions, S3/R2 Offload & Customer Portal?', 'kmbk-license-engine' ); ?></h3>
-				<p class="kmbkle-muted"><?php esc_html_e( 'Install the optional KMBK License Engine Pro add-on for WooCommerce Subscriptions & Variation mapping, direct Stripe & PayPal lifecycle webhooks, protected .zip/S3/R2 auto-updates with Beta channels, passwordless Magic-Link Customer Portal, full Admin CRUD REST API, Outbound Webhooks, CSV Import/Export, Analytics, and Audit Logs.', 'kmbk-license-engine' ); ?></p>
-			</div>
-		<?php endif; ?>
 		<?php
 	}
 }

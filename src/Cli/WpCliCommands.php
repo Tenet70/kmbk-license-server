@@ -9,7 +9,6 @@
  *   wp kmbk-license revoke <license-key>
  *   wp kmbk-license activate <license-key>
  *   wp kmbk-license extend <license-key> --days=<n>
- *   wp kmbk-license sync-github [<product-slug>] [--force]
  *
  * @package KMBKLicenseEngine\Cli
  */
@@ -244,49 +243,5 @@ final class WpCliCommands {
 		kmbk_license_engine()->licenses->extend_expiration( $lic->id, $days );
 		$updated = kmbk_license_engine()->licenses->find( $lic->id );
 		\WP_CLI::success( 'Extended ' . $lic->license_key . ' — new expiry: ' . ( $updated && $updated->expires_at ? $updated->expires_at : 'Lifetime' ) );
-	}
-
-	/**
-	 * Trigger GitHub Release Sync (requires KMBK License Engine Pro).
-	 *
-	 * ## OPTIONS
-	 *
-	 * [<product-slug>]
-	 * : Optional product slug. Omit to sync all connected products.
-	 *
-	 * [--force]
-	 * : Force re-download even if tag matches.
-	 *
-	 * @param array<int, string>    $args       Positional args.
-	 * @param array<string, string> $assoc_args Named options.
-	 */
-	public function sync_github( array $args, array $assoc_args ): void {
-		if ( ! class_exists( '\KMBKLicenseEnginePro\ProPlugin' ) ) {
-			\WP_CLI::error( 'KMBK License Engine Pro is required for GitHub Release Sync.' );
-		}
-		$sync = \KMBKLicenseEnginePro\ProPlugin::instance()->github_sync;
-		if ( ! $sync ) {
-			\WP_CLI::error( 'GitHub Release Sync module is not active.' );
-		}
-
-		$force = isset( $assoc_args['force'] );
-		if ( ! empty( $args[0] ) ) {
-			$prod = kmbk_license_engine()->products->find_by_slug( (string) $args[0] );
-			if ( ! $prod ) {
-				\WP_CLI::error( 'Product not found: ' . $args[0] );
-			}
-			$res = $sync->sync_product( $prod->id, $force );
-			if ( is_wp_error( $res ) ) {
-				\WP_CLI::error( $res->get_error_message() );
-			}
-			\WP_CLI::success( (string) ( $res['message'] ?? 'Synced.' ) );
-			return;
-		}
-
-		$results = $sync->sync_all_products( $force );
-		foreach ( $results as $pid => $res ) {
-			\WP_CLI::line( '#' . $pid . ': ' . (string) ( $res['message'] ?? '' ) );
-		}
-		\WP_CLI::success( sprintf( 'Synced %d GitHub-connected product(s).', count( $results ) ) );
 	}
 }
