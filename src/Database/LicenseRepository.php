@@ -83,7 +83,7 @@ class LicenseRepository {
 	}
 
 	/**
-	 * Find all licenses associated with an order reference (idempotency for WooCommerce/Stripe/PayPal).
+	 * Find all licenses associated with an order reference (idempotency for WooCommerce/API).
 	 *
 	 * @return array<int, object>
 	 */
@@ -98,7 +98,7 @@ class LicenseRepository {
 	}
 
 	/**
-	 * Find all licenses tied to a subscription reference (WooCommerce Subscription / Stripe sub_ / PayPal I-).
+	 * Find all licenses tied to a subscription reference (WooCommerce Subscription / external subscription ref).
 	 *
 	 * @return array<int, object>
 	 */

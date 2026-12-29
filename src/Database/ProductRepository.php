@@ -115,50 +115,6 @@ class ProductRepository {
 	}
 
 	/**
-	 * Match a Stripe Price ID against per-tier mappings first, then product-level stripe_price_id.
-	 *
-	 * @return array{product: object, mapping: array<string, mixed>|null}|null
-	 */
-	public function resolve_stripe_price( string $stripe_price_id ): ?array {
-		$stripe_price_id = trim( sanitize_text_field( $stripe_price_id ) );
-		if ( '' === $stripe_price_id ) {
-			return null;
-		}
-
-		foreach ( $this->all() as $prod ) {
-			foreach ( $prod->tier_mappings as $map ) {
-				if ( '' !== (string) ( $map['stripe_price_id'] ?? '' ) && (string) $map['stripe_price_id'] === $stripe_price_id ) {
-					return array(
-						'product' => $prod,
-						'mapping' => $map,
-					);
-				}
-			}
-		}
-
-		$direct = $this->find_by_stripe_price( $stripe_price_id );
-		if ( $direct ) {
-			return array(
-				'product' => $direct,
-				'mapping' => null,
-			);
-		}
-
-		return null;
-	}
-
-	public function find_by_stripe_price( string $stripe_price_id ): ?object {
-		if ( '' === trim( $stripe_price_id ) ) {
-			return null;
-		}
-		global $wpdb;
-		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table.
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE stripe_price_id = %s LIMIT 1', $table, sanitize_text_field( $stripe_price_id ) ) );
-		return $row ? $this->hydrate( $row ) : null;
-	}
-
-	/**
 	 * Check whether a license (and its parent product) covers a requested product slug (including bundles & all-access keys).
 	 */
 	public function license_covers_product( object $license, object $license_product, string $requested_slug ): bool {
@@ -302,22 +258,32 @@ class ProductRepository {
 			if ( is_array( $decoded ) ) {
 				$raw = $decoded;
 			} else {
-				// Also support simple line format: wc_variation_id|stripe_price_id|tier|max_sites|validity_days|entitlements
+				// Format: wc_variation_id|tier|max_sites|validity_days|entitlements
+				// Gracefully ignore legacy 6-column format: wc_variation_id|stripe_price_id|tier|max_sites|validity_days|entitlements
 				$parsed = array();
 				foreach ( preg_split( '/\r\n|\r|\n/', $trim ) ?: array() as $line ) {
 					$line = trim( (string) $line );
 					if ( '' === $line || 0 === strpos( $line, '#' ) ) {
 						continue;
 					}
-					$cols     = array_map( 'trim', explode( '|', $line ) );
-					$parsed[] = array(
-						'wc_variation_id' => absint( $cols[0] ?? 0 ),
-						'stripe_price_id' => sanitize_text_field( (string) ( $cols[1] ?? '' ) ),
-						'tier'            => sanitize_key( (string) ( $cols[2] ?? 'pro' ) ) ?: 'pro',
-						'max_sites'       => max( 0, (int) ( $cols[3] ?? 1 ) ),
-						'validity_days'   => max( 0, (int) ( $cols[4] ?? 365 ) ),
-						'entitlements'    => isset( $cols[5] ) ? array_values( array_filter( array_map( 'sanitize_key', explode( ',', (string) $cols[5] ) ) ) ) : array(),
-					);
+					$cols = array_map( 'trim', explode( '|', $line ) );
+					if ( count( $cols ) >= 6 ) {
+						$parsed[] = array(
+							'wc_variation_id' => absint( $cols[0] ?? 0 ),
+							'tier'            => sanitize_key( (string) ( $cols[2] ?? 'pro' ) ) ?: 'pro',
+							'max_sites'       => max( 0, (int) ( $cols[3] ?? 1 ) ),
+							'validity_days'   => max( 0, (int) ( $cols[4] ?? 365 ) ),
+							'entitlements'    => isset( $cols[5] ) ? array_values( array_filter( array_map( 'sanitize_key', explode( ',', (string) $cols[5] ) ) ) ) : array(),
+						);
+					} else {
+						$parsed[] = array(
+							'wc_variation_id' => absint( $cols[0] ?? 0 ),
+							'tier'            => sanitize_key( (string) ( $cols[1] ?? 'pro' ) ) ?: 'pro',
+							'max_sites'       => max( 0, (int) ( $cols[2] ?? 1 ) ),
+							'validity_days'   => max( 0, (int) ( $cols[3] ?? 365 ) ),
+							'entitlements'    => isset( $cols[4] ) ? array_values( array_filter( array_map( 'sanitize_key', explode( ',', (string) $cols[4] ) ) ) ) : array(),
+						);
+					}
 				}
 				return $parsed;
 			}
@@ -333,8 +299,7 @@ class ProductRepository {
 				continue;
 			}
 			$wc_var = absint( $item['wc_variation_id'] ?? 0 );
-			$sp_id  = sanitize_text_field( (string) ( $item['stripe_price_id'] ?? '' ) );
-			if ( 0 === $wc_var && '' === $sp_id ) {
+			if ( 0 === $wc_var ) {
 				continue;
 			}
 			$ents = array();
@@ -345,7 +310,6 @@ class ProductRepository {
 			}
 			$clean[] = array(
 				'wc_variation_id' => $wc_var,
-				'stripe_price_id' => $sp_id,
 				'tier'            => sanitize_key( (string) ( $item['tier'] ?? 'pro' ) ) ?: 'pro',
 				'max_sites'       => max( 0, (int) ( $item['max_sites'] ?? 1 ) ),
 				'validity_days'   => max( 0, (int) ( $item['validity_days'] ?? 365 ) ),
@@ -442,7 +406,6 @@ class ProductRepository {
 			'release_file'          => $existing ? (string) $existing->release_file : '',
 			'release_sha256'        => $existing ? (string) $existing->release_sha256 : '',
 			'wc_product_id'         => absint( $data['wc_product_id'] ?? ( $existing ? $existing->wc_product_id : 0 ) ),
-			'stripe_price_id'       => sanitize_text_field( (string) ( $data['stripe_price_id'] ?? ( $existing ? $existing->stripe_price_id : '' ) ) ),
 			'tier_mappings'         => wp_json_encode( $tier_mappings ),
 		);
 	}

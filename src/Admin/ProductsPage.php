@@ -208,7 +208,7 @@ class ProductsPage {
 		);
 
 		// Only update Pro metadata fields if they were submitted (prevents Free saves from wiping Pro values).
-		$pro_text_fields = array( 'latest_version', 'requires_wp', 'tested_wp', 'requires_php', 'stripe_price_id' );
+		$pro_text_fields = array( 'latest_version', 'requires_wp', 'tested_wp', 'requires_php' );
 		foreach ( $pro_text_fields as $f ) {
 			if ( isset( $_POST[ $f ] ) ) {
 				$data[ $f ] = sanitize_text_field( (string) wp_unslash( $_POST[ $f ] ) );
@@ -863,7 +863,7 @@ class ProductsPage {
 					<?php
 					/**
 					 * Allow KMBK License Server Pro to render protected .zip Release, History, Compatibility,
-					 * Icons/Banners, GitHub Sync, and WooCommerce Variation / Stripe Tier Mapping fields.
+					 * Icons/Banners, GitHub Sync, and WooCommerce Variation Tier Mapping fields.
 					 *
 					 * @param object|null $p Product object when editing, or null for new product.
 					 */
